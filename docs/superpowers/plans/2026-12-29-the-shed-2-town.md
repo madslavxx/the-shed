@@ -44,7 +44,7 @@ Buyers are not the limit; stock is. So this plan adds better stock and leaves re
 - "A single continuous outdoor area with no loading between places. Shop interiors are part of it."
 - "People jump out of the way and cannot be hurt. Nothing gets damaged."
 - "60 frames a second at 1080p on a typical laptop with built-in graphics."
-- "Suitable for teens. No slurs, sexual content or real people." No real logos. Jokes target gurus, junk products, scams and marketplace behaviour, never poor people.
+- Jokes target gurus, junk products, scams and marketplace behaviour, never poor people.
 - Same palette and comic look as Plan 1. All asset paths relative.
 - A Plan 1 save must load and keep its cash, items, ads and booked buyers.
 - Ad advice stays on days 1 and 2 only.
