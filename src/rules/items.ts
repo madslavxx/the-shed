@@ -1,5 +1,6 @@
 import { ITEM_TYPES, itemType } from '../content/itemTypes'
 import { T } from '../content/tuning'
+import { DAY } from './clock'
 import { type Action, type Cents, type Condition, type Ctx, type GameState, type Item, no, OK, type Result } from './types'
 
 export function trueValue(item: Item): Cents {
@@ -41,6 +42,9 @@ export function putDown({ s, emit }: Ctx, a: Extract<Action, { type: 'putDown' }
   return OK
 }
 
+/** Finds are dated from 6 AM so each day's lot expires together and always leaves room for new ones. */
+const morningOf = (now: number) => Math.floor(now / DAY) * DAY + T.MORNING_CHORES
+
 function rollCondition({ rng }: Ctx): Condition {
   let roll = rng.next()
   for (const [condition, share] of Object.entries(T.CURB_CONDITIONS) as [Condition, number][]) {
@@ -59,7 +63,7 @@ export function refreshCurb(ctx: Ctx): void {
     const spot = free.splice(rng.int(0, free.length - 1), 1)[0]!
     const item: Item = {
       id: id('i'), typeId: rng.pick(ITEM_TYPES).id, condition: rollCondition(ctx), paid: 0,
-      where: { at: 'curb', spot }, since: s.now, caught: 0,
+      where: { at: 'curb', spot }, since: morningOf(s.now), caught: 0,
     }
     s.items.push(item)
     emit({ type: 'itemMoved', itemId: item.id })
@@ -69,7 +73,7 @@ export function refreshCurb(ctx: Ctx): void {
 export function firstCurb(ctx: Ctx): void {
   const { s, id } = ctx
   s.items.push({
-    id: id('i'), typeId: 'chair3', condition: 'good', paid: 0, where: { at: 'curb', spot: 0 }, since: s.now, caught: 0,
+    id: id('i'), typeId: 'chair3', condition: 'good', paid: 0, where: { at: 'curb', spot: 0 }, since: morningOf(s.now), caught: 0,
   })
   refreshCurb(ctx)
 }
