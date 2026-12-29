@@ -56,6 +56,8 @@ function createSound() {
     bell() { for (const at of [0, 0.16]) { tone(2350, 0.5, { at, loud: 0.16, shape: 'triangle' }); tone(3520, 0.35, { at, loud: 0.08 }) } },
     shutter() { rattle(0.05, 3200, 0, 0.7); rattle(0.07, 1800, 0.09, 0.6) },
     ding() { tone(1320, 0.5, { loud: 0.22 }); tone(1760, 0.7, { at: 0.09, loud: 0.18 }) },
+    /** A box giving up. */
+    pop() { rattle(0.14, 700, 0, 0.8); tone(260, 0.16, { at: 0.05, to: 620, shape: 'triangle', loud: 0.25 }); rattle(0.2, 2200, 0.12, 0.35) },
     kaching() {
       rattle(0.09, 2600, 0, 0.8)
       rattle(0.16, 900, 0.09, 0.7)

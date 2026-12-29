@@ -56,6 +56,24 @@ const within = (x: number, z: number, b: Box2, grow = 0) =>
   x > b.minX - grow && x < b.maxX + grow && z > b.minZ - grow && z < b.maxZ + grow
 export const onShelf = (x: number, z: number) => within(x, z, SHELF)
 
+/** Half the width of a carton, near enough. */
+export const CARTON = 0.3
+/** Clear floor in the shed for one more carton, corners first. Null when there is none. */
+export function cartonSpot(others: Placed[]): { x: number; z: number } | null {
+  const spots: { x: number; z: number }[] = []
+  for (let x = 0.4 - w; x <= w - 0.4; x += 0.1) {
+    for (let z = 0.35 - d; z <= d - 0.4; z += 0.1) {
+      // Not where you walk in, and not under the stool.
+      if ((Math.abs(x) < 1.05 && z > 0.75) || Math.hypot(x, z + 1.2) < 0.55) continue
+      if (WALLS.some(b => x + CARTON > b.minX && x - CARTON < b.maxX && z + 0.24 > b.minZ && z - 0.24 < b.maxZ)) continue
+      if (others.every(o => Math.hypot(o.x - x, o.z - z) >= o.r + CARTON)) spots.push({ x, z })
+    }
+  }
+  const far = (p: P2D) => -Math.hypot(p.x, p.z - 0.4)
+  return spots.sort((a, b) => far(a) - far(b))[0] ?? null
+}
+type P2D = { x: number; z: number }
+
 /** Where to set something down, given your eye and the way you look. Null when there is no room there. */
 export function findSpot(eye: P3, look: P3, r: number, others: Placed[]): { x: number; z: number } | null {
   const free = (x: number, z: number) => others.every(o => Math.hypot(o.x - x, o.z - z) >= o.r + r - 1e-9)

@@ -32,7 +32,7 @@ import { createCameraMove } from './world/cameraMove'
 import { createFolk } from './world/folk'
 import { createInput } from './world/input'
 import { pickTarget, type Target } from './world/interact'
-import { findSpot, inShed, SPAWN } from './world/layout'
+import { cartonSpot, findSpot, inShed, SPAWN } from './world/layout'
 import { buildItem } from './world/models/items'
 import { createItemPictures } from './world/itemPictures'
 import { createPhotos, PHOTO_FOV } from './world/photo'
@@ -163,6 +163,12 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     bed: () => sleep(),
     note: () => ask(DAD_NOTE, 'OK', undefined, undefined, true),
     item: pickUp,
+    box: id => {
+      const spot = cartonSpot(yard.placed())
+      if (!spot) { hud.toast('There is no floor left in the shed. Move something.'); return }
+      tryTo({ type: 'openBox', deliveryId: id, ...spot, yaw: (spot.x > 0 ? -1 : 1) * 0.12 })
+    },
+    crate: id => { tryTo({ type: 'takeOut', crateId: id }) },
   })
   const town = createTown(scene, game, {
     buy: index => { const r = game.dispatch({ type: 'buyThrift', index }); if (!r.ok) hud.toast(r.reason); else sound.kaching() },
@@ -261,6 +267,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   game.on(e => {
     if (e.type === 'buyerSaid') { if (input.mode === 'talk') mumble(e.meetupId) }
     else if (e.type === 'sold') { showBurst('KA-CHING!'); sound.kaching() }
+    else if (e.type === 'boxOpened') { if (e.average < 0.4) { showBurst('OH NO!', 'bad'); sound.fail() } else { showBurst('FRESH JUNK!'); sound.pop() } }
     else if (e.type === 'meetupFailed') { showBurst('NO SALE!', 'bad'); sound.fail() }
   })
 

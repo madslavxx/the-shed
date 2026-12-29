@@ -10,7 +10,7 @@ it('has nothing standing in the road except parked cars and the barriers at each
   const scene = new Scene()
   const game = new Game(newGame(1))
   const nothing = () => {}
-  createYard(scene, game, { computer: nothing, bed: nothing, note: nothing, item: nothing })
+  createYard(scene, game, { computer: nothing, bed: nothing, note: nothing, box: () => {}, crate: () => {}, item: nothing })
   createTown(scene, game, { buy: nothing, inspect: nothing })
   scene.updateMatrixWorld(true)
   const cars = [-9, ...PARKED.map(p => p.x)]
