@@ -19,7 +19,7 @@ export const T = {
 
   MAX_PRICE: 99_999_999,
   REPLY_CHECK: 10,
-  REPLY_RATE: 0.6,
+  REPLY_RATE: 0.3,
   MAX_OPEN_THREADS: 5,
   FIRST_REPLY: 60,
 

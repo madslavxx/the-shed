@@ -1,6 +1,7 @@
 import { T } from '../content/tuning'
 import { clockOf, DAY } from './clock'
 import { firstCurb, pickUp, putDown, refreshCurb } from './items'
+import { listingsMinute, postListing, removeListing } from './listings'
 import { Rng } from './rng'
 import { type Action, type Ctx, type GameEvent, type GameState, no, OK, type Result } from './types'
 
@@ -39,6 +40,8 @@ export class Game {
       case 'sleep': return this.sleep()
       case 'pickUp': return pickUp(this.ctx, a)
       case 'putDown': return putDown(this.ctx, a)
+      case 'postListing': return postListing(this.ctx, a)
+      case 'removeListing': return removeListing(this.ctx, a)
       default: return no('Not yet.')
     }
   }
@@ -56,6 +59,7 @@ export class Game {
     const { s, emit } = this.ctx
     s.now++
     if (s.now % DAY === T.MORNING_CHORES) refreshCurb(this.ctx)
+    listingsMinute(this.ctx)
     emit({ type: 'minutePassed' })
     if (!this.asleep && s.now % DAY === T.PASS_OUT) this.sleepUntil(T.LATE_WAKE, true)
   }
