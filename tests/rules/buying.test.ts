@@ -18,13 +18,13 @@ describe('other people\'s ads', () => {
     s.now += 500; expect(sellerAds(s)).toEqual(ads); s.now += 1440; expect(sellerAds(s)).not.toEqual(ads)
     expect(typesToday(s).size).toBe(12)
   })
-  it('lies about condition in about a quarter of ads, by one step or two', () => {
+  it('lies about condition in about one ad in seven, by one step or two', () => {
     let lies = 0; let all = 0
     for (let seed = 0; seed < 60; seed++) for (let n = 0; n < 9; n += 4) {
       const x = start(seed); const { p } = ask(x, undefined, n); const gap = STEPS.indexOf(p.claims) - STEPS.indexOf(p.condition)
       expect(gap).toBeGreaterThanOrEqual(0); expect(gap).toBeLessThanOrEqual(2); all++; if (gap) lies++
     }
-    expect(Math.abs(lies / all - 0.25)).toBeLessThan(0.1)
+    expect(Math.abs(lies / all - 0.15)).toBeLessThan(0.1)
   })
 })
 describe('agreeing a price', () => {

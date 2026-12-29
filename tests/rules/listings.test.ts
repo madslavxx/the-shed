@@ -39,16 +39,16 @@ describe('what buyers think it is worth', () => {
   it('goes up a little with hype and, with a lie, to like-new value', () => {
     const s = bare(); const i = give(s, 'lamp', shed, 'worn')
     const v = (t: Tone) => perceivedValue(i, t)
-    expect(v('honest')).toBe(2450)
-    expect(v('hyped')).toBe(2695)
-    expect(v('lying')).toBe(4375)
+    expect(v('honest')).toBe(4900)
+    expect(v('hyped')).toBe(5390)
+    expect(v('lying')).toBe(8750)
   })
 })
 
 describe('replies', () => {
   const count = (seed: number, factor: number, photoScore = 1, minutes = 240) => {
     const s = bare(seed); const i = give(s, 'lamp', shed); const g = new Game(s)
-    g.dispatch(post(i.id, Math.round(3500 * factor), { photoScore }))
+    g.dispatch(post(i.id, Math.round(7000 * factor), { photoScore }))
     g.advance(minutes)
     return s.threads.filter(t => t.state !== 'dead').length
   }
@@ -70,7 +70,7 @@ describe('replies', () => {
   it('gets mocked at most once for a silly price, with nothing to answer', () => {
     const counts = Array.from({ length: 100 }, (_, n) => {
       const s = bare(n); const i = give(s, 'lamp', shed); const g = new Game(s)
-      g.dispatch(post(i.id, 20_000)); g.advance(900)
+      g.dispatch(post(i.id, 40_000)); g.advance(900)
       expect(s.threads.every(t => t.state === 'dead')).toBe(true)
       return s.threads.length
     })

@@ -20,7 +20,7 @@ export const T = {
   OPEN_UNTIL: 1200,
   THRIFT_ITEMS: 6,
   CURB_KEEP: 2 * 1440,
-  CURB_CONDITIONS: { junk: 0.45, worn: 0.4, good: 0.15 },
+  CURB_CONDITIONS: { junk: 0.3, worn: 0.4, good: 0.3 },
 
   MAX_PRICE: 99_999_999,
   REPLY_CHECK: 10,
@@ -34,7 +34,7 @@ export const T = {
 
   THREAD_LIFE: 1440,
 
-  SELLER_LIES: 0.25,
+  SELLER_LIES: 0.15,
   DEALS_AT_ONCE: 3,
   POSTAGE: { small: 600, medium: 1400 },
   SHIP_WITHIN: 2880,
@@ -43,7 +43,7 @@ export const T = {
 
   WARN_BEFORE: 180,
   BUYER_WAITS: 180,
-  GAS_NOTICE: 180,
+  GAS_NOTICE: 120,
   BIKE_NEAR: 25,
   NO_SHOW: 0.6,
   EXCUSE_AFTER: 60,

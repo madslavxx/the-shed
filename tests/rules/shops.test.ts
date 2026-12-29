@@ -56,7 +56,7 @@ describe('pawn shop', () => {
     for (let seed = 0; seed < 100; seed++) {
       const { s } = open(seed); const i = give(s, 'golf', { at: 'hands' }); const rng = s.rng
       const offer = pawnOffer(s, i.id)!
-      expect(offer).toBeGreaterThanOrEqual(18_000 * 0.25 - 51); expect(offer).toBeLessThanOrEqual(18_000 * 0.45 + 51)
+      expect(offer).toBeGreaterThanOrEqual(45_000 * 0.25 - 51); expect(offer).toBeLessThanOrEqual(45_000 * 0.45 + 51)
       s.now += 100; expect(pawnOffer(s, i.id)).toBe(offer); expect(s.rng).toBe(rng)
     }
   })

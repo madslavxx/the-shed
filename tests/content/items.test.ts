@@ -18,9 +18,9 @@ it('has at least 3 kinds in each category', () => {
 it('keeps curb finds cheap and gives thrift finds something to grow into', () => {
   for (const t of real) {
     expect(t.found.length, t.id).toBeGreaterThan(0)
-    if (t.found.includes('curb')) { expect(t.value).toBeGreaterThanOrEqual(1000); expect(t.value).toBeLessThanOrEqual(9000) }
-    if (t.found.includes('thrift')) { expect(t.value).toBeGreaterThanOrEqual(2000); expect(t.value).toBeLessThanOrEqual(25_000) }
+    if (t.found.includes('curb')) { expect(t.value).toBeGreaterThanOrEqual(1000); expect(t.value).toBeLessThanOrEqual(18_000) }
+    if (t.found.includes('thrift')) { expect(t.value).toBeGreaterThanOrEqual(3000); expect(t.value).toBeLessThanOrEqual(60_000) }
   }
-  expect(real.filter(t => t.value > 12_000).length).toBeGreaterThanOrEqual(8)
-  expect(ITEM_TYPES.find(t => t.id === 'ham')).toMatchObject({ found: [], size: 'small', value: 400 })
+  expect(real.filter(t => t.value > 24_000).length).toBeGreaterThanOrEqual(8)
+  expect(ITEM_TYPES.find(t => t.id === 'ham')).toMatchObject({ found: [], size: 'small', value: 800 })
 })

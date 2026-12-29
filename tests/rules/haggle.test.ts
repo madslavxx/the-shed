@@ -122,11 +122,11 @@ describe('booking', () => {
       expect(at % 1440).toBeLessThanOrEqual(1260)
     }
   })
-  it('never offers a gas station time less than 3 game hours away', () => {
+  it('never offers a gas station time less than 2 game hours away', () => {
     for (const now of [500, 700, 1000, 1250]) {
       const { s, g, t } = withThreads(1); s.now = now; t.messages.at(-1)!.at = now
       g.dispatch({ type: 'reply', threadId: t.id, move: 'accept' })
-      for (const at of t.slots) expect(at - now).toBeGreaterThanOrEqual(180)
+      for (const at of t.slots) expect(at - now).toBeGreaterThanOrEqual(120)
       g.dispatch({ type: 'chooseSlot', threadId: t.id, at: t.slots[0]! }); expect(s.meetups[0]!.place).toBe('gas')
     }
   })
