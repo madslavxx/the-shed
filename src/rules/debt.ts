@@ -16,7 +16,7 @@ function reduce({ s, emit }: Pick<Ctx, 's' | 'emit'>, amount: Cents, why: string
 }
 
 /** Takes money you have to pay. What you cannot cover, your parents do, and it goes on the fridge. */
-export function charge({ s, emit }: Pick<Ctx, 's' | 'emit'>, amount: Cents, why: string): void {
+export function charge({ s, emit }: Pick<Ctx, 's' | 'emit'>, amount: Cents, why: string, store = false): void {
   const paid = Math.min(s.cash, amount)
   const short = amount - paid
   s.cash -= paid
@@ -25,7 +25,7 @@ export function charge({ s, emit }: Pick<Ctx, 's' | 'emit'>, amount: Cents, why:
     s.owed += short
     note(s, why, short)
   }
-  emit({ type: 'charged', amount, short, why })
+  emit({ type: 'charged', amount, short, why, store })
 }
 
 /** Money coming in. Half goes to your parents while you owe them. */

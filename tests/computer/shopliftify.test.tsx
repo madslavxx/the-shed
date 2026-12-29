@@ -3,6 +3,7 @@ import { shopliftifyApp } from '../../src/computer/apps/shopliftify'
 import { createDesktop } from '../../src/computer/desktop'
 import { PRODUCTS } from '../../src/content/products'
 import { CLAIMS, THEMES } from '../../src/content/storeLines'
+import { clockOf } from '../../src/rules/clock'
 import { money } from '../../src/rules/money'
 import { storeStatus } from '../../src/rules/store'
 import { popularity, unitCost } from '../../src/rules/supplier'
@@ -28,6 +29,8 @@ const click = async (label: string | RegExp, within = '.sf') => {
   b.click(); await flush()
 }
 const type = async (name: string, value: string) => { const f = root.querySelector<HTMLInputElement>(`.sf [name="${name}"]`)!; f.value = value; f.dispatchEvent(new Event('input', { bubbles: true })); await flush() }
+/** Types a price and leaves the box, the way a browser reports it. */
+const setPrice = async (value: string) => { await type('price', value); root.querySelector('.sf [name=price]')!.dispatchEvent(new Event('change', { bubbles: true })); await flush() }
 const best = (s: GameState, id: string, top = true) => Array.from({ length: 13 }, (_, d) => d).reduce((a, b) => ((popularity(s, id, b * DAY) > popularity(s, id, a * DAY)) === top ? b : a)) * DAY + 700
 const upset = (id: string, over: Partial<Sale> = {}, until = 700 + 300): Sale => ({ id, productId: 'frog', customer: 'Otto in Graz', price: 3000, cost: 840, at: 0, state: 'paid', trouble: { at: 1, mood: 'mild', text: 'It arrived. I have questions.', until, state: 'open', cost: 0 }, ...over })
 
@@ -38,7 +41,7 @@ it('appears on the desktop when it unlocks', async () => {
 it('walks a new owner through product, price, page and ads, and ticks each off', async () => {
   const { s } = start(); await click('Open my store for $29'); expect(s.store!.open).toBe(true)
   const done = () => [...root.querySelectorAll('.sf .steps li')].map(l => l.classList.contains('done')); expect(done()).toEqual([false, false, false, false])
-  await click(/Pick something to sell/); await click(/Emotional Support Frog/); expect(s.store!.productId).toBe('frog'); await type('price', '30'); expect(s.store!.price).toBe(3000)
+  await click(/Pick something to sell/); await click(/Emotional Support Frog/); expect(s.store!.productId).toBe('frog'); await setPrice( '30'); expect(s.store!.price).toBe(3000)
   await click('Home'); expect(done()).toEqual([true, true, false, false]); await click('Store page'); await type('name', 'Frog Haus'); await click('Home'); expect(done()).toEqual([true, true, true, false])
   await click('Ads'); await click('$10'); await click(/^Buy/); expect(s.store!.ads).toHaveLength(1); await click('Home'); expect(root.querySelector('.sf .steps')).toBeNull()
 })
@@ -57,8 +60,8 @@ it('updates the preview while you type, in all five themes, with the small print
 })
 it('keeps an empty name on screen but not in the store', async () => { const s = able(); s.store = store(); start(s, 'page'); await type('name', ''); expect(s.store.name).toBe('Calm Frog'); expect(root.querySelector<HTMLInputElement>('.sf [name=name]')!.value).toBe(''); expect(text()).toContain('It needs a name') })
 it('says what you make on each sale, and warns when it is less than nothing', async () => {
-  const s = able(); s.store = store(); start(s, 'product'); await type('price', '30'); expect(text()).toContain(`You make ${money(3000 - unitCost('frog'))} on each one.`)
-  await type('price', '1'); expect(root.querySelector('.sf .bad')!.textContent).toContain('You lose'); await type('price', 'free'); expect(root.querySelector('.sf [role=alert]')!.textContent).toContain('not a price'); expect(s.store.price).toBe(100)
+  const s = able(); s.store = store(); start(s, 'product'); await setPrice( '30'); expect(text()).toContain(`You make ${money(3000 - unitCost('frog'))} on each one.`)
+  await setPrice( '1'); expect(root.querySelector('.sf .bad')!.textContent).toContain('You lose'); await setPrice( 'free'); expect(root.querySelector('.sf [role=alert]')!.textContent).toContain('not a price'); expect(s.store.price).toBe(100)
 })
 it('says when the ads you are buying end, and what you can still buy today', async () => {
   const s = able(); s.store = store(); start(s, 'ads'); expect(text()).toContain('until 9:40 PM'); expect(text()).toContain('$100 more today'); await click('$25'); await click(/^Buy/)
@@ -66,7 +69,7 @@ it('says when the ads you are buying end, and what you can still buy today', asy
 })
 it('says why nothing is selling: no ads, ads finished, trend over, or price too high', () => {
   const s = able(); s.store = store({ productId: null, price: 0 }); start(s); expect(storeStatus(s)).toMatch(/nothing to sell/i); s.store = store(); s.now = best(s, 'frog'); expect(storeStatus(s)).toMatch(/Nobody knows/)
-  const ads = [{ at: s.now - 10, spent: 500 }]; s.store = store({ ads, price: 2400 }); expect(storeStatus(s)).toMatch(/running until/); s.store = store({ ads, price: 4500 }); expect(storeStatus(s)).toMatch(/price/); s.store = store({ days: [{ day: 1, visitors: 9, orders: 0, ads: 500, made: -500 }] }); expect(storeStatus(s)).toMatch(/finished/)
+  const ads = [{ at: s.now - 10, spent: 500 }]; s.store = store({ ads, price: 2400 }); expect(storeStatus(s)).toMatch(/running until/); s.store = store({ ads, days: [{ day: clockOf(s.now).day, visitors: 100, orders: 0, ads: 500, made: -500 }] }); expect(storeStatus(s)).toMatch(/100 people came today and nobody bought.*price/); s.store = store({ ads, price: 0 }); expect(storeStatus(s)).toMatch(/set a price/i); s.store = store({ days: [{ day: 1, visitors: 9, orders: 0, ads: 500, made: -500 }] }); expect(storeStatus(s)).toMatch(/finished/)
   s.now = best(s, 'frog', false); s.store = store({ price: 2400, ads: [{ at: s.now - 10, spent: 500 }] }); expect(storeStatus(s)).toMatch(/moved on/); s.store.open = false; expect(storeStatus(s)).toMatch(/closed/)
 })
 it('shows the reason on the home page', () => { const s = able(); s.store = store(); start(s); expect(text()).toContain(storeStatus(s)) })
@@ -91,3 +94,16 @@ it('asks before closing, and offers to open again', async () => {
   const s = able(); s.store = store(); start(s); await click('Close the store'); expect(s.store.open).toBe(true); expect(text()).toContain('not refunded'); await click('Yes, close it'); expect(s.store.open).toBe(false); await click('Open it again for $29'); expect(s.store.open).toBe(true)
 })
 it('survives a theme it does not know', () => { const s = able(); s.store = store({ theme: 'gone', claims: ['gone'] }); start(s, 'page'); expect(root.querySelector('.sf .t-calm')).not.toBeNull() })
+it('sells at the old price until you have finished typing the new one', async () => {
+  const s = able(); s.store = store(); start(s, 'product'); await type('price', '3'); expect(s.store.price).toBe(3000); expect(text()).toContain('You lose'); expect(text()).toContain('still pay $30')
+  await type('price', '32'); await click('Use this price'); expect(s.store.price).toBe(3200); expect(text()).not.toContain('still pay')
+  await setPrice(''); expect(s.store.price).toBe(3200); expect(root.querySelector('.sf [role=alert]')!.textContent).toContain('$32')
+})
+it('asks for a new price when you change the product, and sells nothing until then', async () => {
+  const s = able(); s.store = store(); start(s, 'product'); await click(/Emotional Support Frog/); expect(s.store.price).toBe(3000)
+  await click(/Personal Wind, Loud/); expect(s.store).toMatchObject({ productId: 'fan', price: 0 }); expect(root.querySelector<HTMLInputElement>('.sf [name=price]')!.value).toBe(''); expect(text()).toMatch(/nobody can buy/i)
+})
+it('never tells you the price is too high at a price that gives the value away', () => {
+  const s = able(); s.now = best(s, 'frog'); const at = (price: number) => { s.store = store({ price, ads: [{ at: s.now - 10, spent: 500 }] }); return storeStatus(s) }
+  expect(new Set([1000, 2000, 2999, 3000, 3001, 4500, 9000].map(at)).size).toBe(1)
+})

@@ -33,7 +33,7 @@ function settle(ctx: Ctx, x: Upset, state: Trouble['state'], cost: Cents, why = 
   x.trouble.state = state
   x.trouble.cost = cost
   if (!cost) return
-  charge(ctx, cost, `${s.store?.name ?? 'The store'}, ${why}`)
+  charge(ctx, cost, `${s.store?.name ?? 'The store'}, ${why}`, true)
   book(s, -cost)
 }
 

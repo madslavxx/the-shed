@@ -25,7 +25,9 @@ export function conversion(s: Readonly<GameState>): number {
   const { store } = s
   if (!store?.productId || !store.price) return 0
   const price = Math.max(0, Math.min(1.5, 2 - store.price / itemType(store.productId).value)) * (2500 / store.price) ** 0.7
-  const claims = 1 + T.CLAIM_PULL * CLAIMS.reduce((sum, c) => sum + (store.claims.includes(c.id) ? c.pull : 0), 0)
+  // The best one does most of the work. After a few, nobody is reading.
+  const pulls = CLAIMS.filter(c => store.claims.includes(c.id)).map(c => c.pull).sort((a, b) => b - a)
+  const claims = 1 + T.CLAIM_PULL * pulls.reduce((sum, pull, i) => sum + pull * T.CLAIM_FADES ** i, 0)
   return Math.min(T.CONVERT_MOST, T.CONVERT * price * claims * (0.7 + 0.1 * (storeStars(s) ?? 3)))
 }
 
@@ -49,11 +51,14 @@ export function pendingPay(s: Readonly<GameState>): { amount: Cents; at: number 
 export function storeStatus(s: Readonly<GameState>): string {
   const { store } = s
   if (!store?.open) return 'The store is closed.'
-  if (!store.productId || !store.price) return 'There is nothing to sell yet.'
+  if (!store.productId) return 'There is nothing to sell yet.'
+  if (!store.price) return 'Nobody can buy it until you set a price.'
   const until = adsRunning(s)
   if (!until) return store.ads.length || store.days.some(d => d.ads > 0) ? 'Your ads have finished, so nobody is coming.' : 'Nobody knows you exist. Ads fix that.'
-  if (store.price >= itemType(store.productId).value * T.PRICE_PUTS_OFF) return 'People come, look at the price and leave.'
   if (buzz(s, store.productId) === 'quiet') return 'Nobody is thinking about this product this week. They have moved on.'
+  // Only what anybody could see for themselves. Going by the true value would give it away.
+  const books = store.days.at(-1)
+  if (books?.day === clockOf(s.now).day && books.visitors >= 80 && !books.orders) return `${books.visitors} people came today and nobody bought. It could be the price.`
   if ((storeStars(s) ?? 3) < 2) return 'People read what strangers say about you, and leave.'
   return `Your ads are running until ${whenLabel(s.now, until)}.`
 }
@@ -117,6 +122,8 @@ export function editStore({ s }: Ctx, { change }: Extract<Action, { type: 'editS
   }
   if (next.productId !== undefined && !PRODUCTS.some(p => p.id === next.productId)) return no('Nobody makes that.')
   if (next.price !== undefined && (!Number.isInteger(next.price) || next.price <= 0 || next.price > T.MAX_PRICE)) return no('That is not a price.')
+  // A price belongs to a product. Nothing sells at the last one's.
+  if (next.productId !== undefined && next.productId !== s.store.productId) next.price ??= 0
   Object.assign(s.store, next)
   return OK
 }
@@ -168,7 +175,7 @@ function payOut(ctx: Ctx): void {
       if (!x.trouble && rng.chance(T.HAPPY_REVIEW)) leaveReview(ctx, rng.chance(0.5) ? 5 : 4, STORE_REVIEWS.happy)
     }
     if (amount > 0) takeIn(ctx, amount)
-    else if (amount < 0) charge(ctx, -amount, `${s.store?.name ?? 'The store'}, sold for less than it cost`)
+    else if (amount < 0) charge(ctx, -amount, `${s.store?.name ?? 'The store'}, sold for less than it cost`, true)
     book(s, amount)
     emit({ type: 'storePaid', amount })
   }
@@ -183,7 +190,7 @@ export function storeMinute(ctx: Ctx): void {
   if (!store?.open) return
   while (s.now >= store.paidUntil) {
     store.paidUntil += WEEK
-    charge(ctx, T.STORE_FEE_WEEK, `${store.name}, weekly fee`)
+    charge(ctx, T.STORE_FEE_WEEK, `${store.name}, weekly fee`, true)
     book(s, -T.STORE_FEE_WEEK)
   }
   if (s.now % 10 === 0) visitors(ctx, store)

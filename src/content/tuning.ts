@@ -39,10 +39,11 @@ export const T = {
   ADS_MIN: 500,
   ADS_MAX: 10_000,
   ADS_RUN: 600,
-  VISITORS_PER_DOLLAR: 6.2,
+  VISITORS_PER_DOLLAR: 5.8,
   CONVERT: 0.036,
   CONVERT_MOST: 0.25,
   CLAIM_PULL: 0.15,
+  CLAIM_FADES: 0.5,
   HAPPY_REVIEW: 0.3,
   /** Unhappy strangers: how many are mild, how long they wait, and what works on them. */
   MILD: 0.6,

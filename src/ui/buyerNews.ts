@@ -14,10 +14,10 @@ export function createBuyerNews(game: Game, say: { tell(title: string, text: str
   let boxes: string[] = []
   /** Sold in the last hour, to be told all at once. */
   let orders: { from: number; ids: string[] } | null = null
-  const night = { sold: 0, paid: 0, upset: 0 }
+  const night = { sold: 0, paid: 0, upset: 0, gone: 0, short: 0 }
   const storeName = () => game.state.store?.name ?? 'Your store'
   const people = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-  const forget = () => { orders = null; Object.assign(night, { sold: 0, paid: 0, upset: 0 }) }
+  const forget = () => { orders = null; Object.assign(night, { sold: 0, paid: 0, upset: 0, gone: 0, short: 0 }) }
 
   const coming = (id: string) => {
     const d = dealOf(game.state, id)
@@ -39,13 +39,17 @@ export function createBuyerNews(game: Game, say: { tell(title: string, text: str
       say.tell(`${people(orders.ids.length, 'stranger', 'strangers')} bought something`, `${[...count].map(([p, n]) => `${n} × ${nameOf(p)}`).join(', ')}, from ${storeName()}.`)
       orders = null
     } else if (e.type === 'storePaid') {
-      if (game.sleeping) night.paid += e.amount
+      // Less than nothing arrives as a charge, below.
+      if (game.sleeping) night.paid += Math.max(0, e.amount)
       else if (e.amount > 0) say.tell(`${money(e.amount)} from ${storeName()}`, 'Strangers paid. You were not even there.')
     } else if (e.type === 'complaint') {
       const x = s.sales.find(y => y.id === e.saleId)
       if (game.sleeping) night.upset++
       else if (x?.trouble) say.tell(`${x.customer} wrote to your store`, x.trouble.text)
-    } else if (e.type === 'charged' && !game.sleeping && s.store && e.why.startsWith(s.store.name) && (e.short || !e.why.endsWith('money back'))) {
+    } else if (e.type === 'charged' && e.store && game.sleeping) {
+      night.gone += e.amount
+      night.short += e.short
+    } else if (e.type === 'charged' && e.store && (e.short || !e.why.endsWith('money back'))) {
       // The app says what an answer cost. Everything else would just be money gone missing.
       say.tell(`${money(e.amount)} gone`, `${e.why}.${e.short ? ` ${money(e.short)} of it is on the fridge now.` : ''}`)
     }
@@ -90,7 +94,9 @@ export function createBuyerNews(game: Game, say: { tell(title: string, text: str
       night.sold += orders?.ids.length ?? 0
       const said = [
         night.sold && `${people(night.sold, 'stranger', 'strangers')} bought something.`,
-        night.paid && (night.paid > 0 ? `It paid you ${money(night.paid)}.` : `It cost you ${money(-night.paid)}.`),
+        night.paid && `It paid you ${money(night.paid)}.`,
+        night.gone && `It cost you ${money(night.gone)}.`,
+        night.short && `${money(night.short)} of that is on the fridge now.`,
         night.upset && `${people(night.upset, 'person', 'people')} wrote to complain.`,
       ].filter(Boolean)
       if (said.length) say.tell(`${storeName()}, while you slept`, said.join(' '))

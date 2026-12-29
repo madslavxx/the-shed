@@ -8,7 +8,7 @@ import type { Game } from '../rules/game'
 import { isPromised, roomFor } from '../rules/items'
 import { money } from '../rules/money'
 import { gossip } from '../rules/people'
-import { isBulk } from '../rules/market'
+import { isBulk, standIn } from '../rules/market'
 import { pawnOffer } from '../rules/shops'
 import { NOT_THAT } from '../content/townLines'
 import type { Action, Condition } from '../rules/types'
@@ -49,7 +49,7 @@ export function townTalk(game: Game, who: Who, showing?: string, turn = 0, id?: 
 
   if (who === 'post') {
     const due = s.orders.filter(o => o.state === 'ordered')
-    const here = due.filter(o => withYou(s, o.itemId, 'post'))
+    const here = due.filter(o => withYou(s, o.itemId, 'post') || standIn(s, o.itemId, 'post'))
     if (!due.length) return { line: chat(game, who, turn), options: [more, bye] }
     if (!here.length) return last(`You have ${due.length === 1 ? `a ${nice(due[0]!.typeId)}` : `${due.length} things`} to post, and nothing with you. I can post the feeling of that for free.`)
     const able = here.filter(o => o.postage <= s.cash)

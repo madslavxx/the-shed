@@ -291,7 +291,7 @@ export type GameEvent =
   | { type: 'sold'; meetupId: string; itemId: string; price: Cents; got: string | null }
   | { type: 'sellerAnswered'; purchaseId: string }
   | { type: 'orderPlaced' | 'orderPaid' | 'orderRefunded' | 'orderCancelled'; orderId: string }
-  | { type: 'charged'; amount: Cents; short: Cents; why: string }
+  | { type: 'charged'; amount: Cents; short: Cents; why: string; /** For something the store did. */ store: boolean }
   | { type: 'boxArrived'; deliveryId: string }
   /** `average`: how good the things inside are, 0 to 1. */
   | { type: 'boxOpened'; crateId: string; average: number }

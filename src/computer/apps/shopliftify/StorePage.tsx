@@ -24,7 +24,7 @@ export function StorePage({ deps, store, act }: PageProps) {
         <h3>Look</h3>
         <div class="themes">{THEMES.map(t => <button type="button" key={t.id} aria-pressed={t.id === themeOf(store).id} onClick={() => change({ theme: t.id })}>{t.name}</button>)}</div>
         <h3>Things to say</h3>
-        <p>More people buy. More people write to you later.</p>
+        <p>More people buy. More people write to you later. The first one or two do most of the work.</p>
         <div class="claims">{CLAIMS.map(c => (
           <label key={c.id}><input type="checkbox" value={c.id} checked={said.includes(c.id)} onChange={() => change({ claims: said.includes(c.id) ? said.filter(x => x !== c.id) : [...said, c.id] })} /> {c.text.slice(0, -1)}</label>
         ))}</div>

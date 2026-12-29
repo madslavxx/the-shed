@@ -63,3 +63,9 @@ it('has the thrift store and the post office notice the boxes', () => {
   const { s, game } = set(); const lines = (who: 'thrift' | 'post') => [0, 1, 2].map(t => townTalk(game, who, undefined, t).line).join(' ')
   for (const who of ['thrift', 'post'] as const) { s.flags.openedBox = false as never; const before = lines(who); s.flags.openedBox = true; expect(lines(who)).not.toBe(before); expect(lines(who)).toMatch(/box|parcel/i) }
 })
+it('posts a twin when the one they bought is still at home', () => {
+  const { s, game } = set(); s.cash = 5000; s.flags.firstSale = true
+  const home = give(s, 'fan', shed); const twin = give(s, 'fan', { at: 'pockets' }); twin.condition = home.condition
+  s.orders.push({ id: 'o', listingId: 'x', itemId: home.id, typeId: 'fan', buyer: 'Mrs. Pike', price: 1200, postage: 600, lie: 0, shipBy: NOON + 900, payAt: null, refundAt: null, state: 'ordered' })
+  pick(townTalk(game, 'post'), 'Post'); expect(s.orders[0]!.state).toBe('sent')
+})

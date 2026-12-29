@@ -75,7 +75,7 @@ it('works out the chance of a sale from the price, the claims and the stars', ()
   const { s } = ready(); const value = itemType('catBed').value
   s.store!.price = value; const fair = 0.036 * (2500 / value) ** 0.7; expect(conversion(s)).toBeCloseTo(fair)
   s.store!.price = value * 2; expect(conversion(s)).toBe(0); s.store!.price = 1; expect(conversion(s)).toBe(0.25); s.store!.price = value
-  s.store!.claims = [CLAIMS[0]!.id]; expect(conversion(s)).toBeCloseTo(fair * (1 + 0.15 * CLAIMS[0]!.pull)); s.store!.claims = []
+  s.store!.claims = [CLAIMS[0]!.id]; expect(conversion(s)).toBeCloseTo(fair * (1 + 0.15 * CLAIMS[0]!.pull)); s.store!.claims = CLAIMS.map(c => c.id); const every = conversion(s) / fair; s.store!.claims = CLAIMS.slice(0, 2).map(c => c.id); expect(every).toBeLessThan((conversion(s) / fair) * 1.15); s.store!.claims = []
   s.store!.reviews = [{ stars: 1, text: '', at: 0 } as never]; expect(storeStars(s)).toBe(1); expect(conversion(s)).toBeCloseTo(fair * 0.8); s.store!.reviews = []; expect(storeStars(s)).toBeNull()
 })
 it('keeps the old price on orders already placed when the price or product changes', () => {

@@ -14,16 +14,17 @@ import { netWorth } from '../../src/rules/worth'
 import { CLAIMS } from '../../src/content/storeLines'
 import { PRODUCTS, product } from '../../src/content/products'
 import { openComplaints } from '../../src/rules/complaints'
-import { isBulk } from '../../src/rules/market'
+import { isBulk, standIn } from '../../src/rules/market'
 import { adsLeftToday, adsRunning, storeUnlocked } from '../../src/rules/store'
 import { buzz, type CartLine, packPrice, reviewsFor } from '../../src/rules/supplier'
 
 /**
  * careful: buys low, tells the truth. liar: the same, with lies. curb: never spends. idle: gets up and goes to bed.
  * sensible: careful, plus AliExcess and a store run from what is on screen. dropshipper: everything goes into the store once there is one.
+ * shrewd: a dropshipper who picks what is dear and well reviewed. bold: the same, making every claim there is. Both answer everyone.
  * greedyStore: sensible about everything except the store, which makes every claim, charges a lot and answers nobody.
  */
-export type Strategy = 'careful' | 'liar' | 'curb' | 'idle' | 'sensible' | 'dropshipper' | 'greedyStore'
+export type Strategy = 'careful' | 'liar' | 'curb' | 'idle' | 'sensible' | 'dropshipper' | 'greedyStore' | 'shrewd' | 'bold'
 export interface Run {
   day3000: number | null; realMinutes: number; cash: number; owed: number; stuck: boolean
   /** Net worth at the end of each day, and what was sold. */
@@ -176,8 +177,9 @@ export function simulate(strategy: Strategy, seed: number, days: number): Run {
   /** With money in your pocket you stop bothering with small change. */
   const worthwhile = () => Math.max(800, Math.min(3000, s.cash * 0.04))
   const stock = () => s.items.filter(i => i.where.at !== 'curb' && i.where.at !== 'crate').length
-  const online = strategy === 'sensible' || strategy === 'dropshipper' || strategy === 'greedyStore'
-  const allIn = () => strategy === 'dropshipper' && !!s.store
+  const sharp = strategy === 'shrewd' || strategy === 'bold'
+  const online = strategy === 'sensible' || strategy === 'dropshipper' || strategy === 'greedyStore' || sharp
+  const allIn = () => (strategy === 'dropshipper' || sharp) && !!s.store
   const buys = strategy === 'careful' || strategy === 'liar' || online
 
   // ---- AliExcess and the store, going only by what is on the screen
@@ -216,15 +218,15 @@ export function simulate(strategy: Strategy, seed: number, days: number): Run {
     const now = store.productId ? buzz(s, store.productId) : 'quiet'
     if (now !== 'everywhere' && now !== 'rising') {
       const next = PRODUCTS.map(p => p.id).filter(id => { const b = buzz(s, id); return b === 'rising' || b === 'everywhere' }).sort((a, b) => trust(b) - trust(a) || rate(b) - rate(a))
-      const pick = GREEDY ? next.sort((a, b) => rate(b) - rate(a))[0] : next[0]
+      const pick = GREEDY ? next.sort((a, b) => rate(b) - rate(a))[0] : sharp ? next.sort((a, b) => rate(b) * trust(b) - rate(a) * trust(a))[0] : next[0]
       if (pick) {
         const price = Math.max(100, Math.round((rate(pick) * (GREEDY ? 1.4 : 1)) / 100) * 100)
-        g.dispatch({ type: 'editStore', change: { productId: pick, price, claims: GREEDY ? CLAIMS.map(c => c.id) : [...CLAIMS].sort((a, b) => b.pull - b.risk - (a.pull - a.risk)).slice(0, 2).map(c => c.id) } })
+        g.dispatch({ type: 'editStore', change: { productId: pick, price, claims: GREEDY || strategy === 'bold' ? CLAIMS.map(c => c.id) : [...CLAIMS].sort((a, b) => b.pull - b.risk - (a.pull - a.risk)).slice(0, 2).map(c => c.id) } })
         pass(15)
       }
     }
     if (!store.productId || adsRunning(s) || buzz(s, store.productId) === 'quiet') return
-    const share = strategy === 'dropshipper' || GREEDY ? 0.8 : 0.25
+    const share = strategy === 'dropshipper' || GREEDY || sharp ? 0.8 : 0.25
     const amount = Math.min(adsLeftToday(s), Math.floor((s.cash * share) / 500) * 500)
     if (amount >= T.ADS_MIN && g.dispatch({ type: 'buyAds', amount }).ok) pass(MESSAGE)
   }
@@ -280,8 +282,8 @@ export function simulate(strategy: Strategy, seed: number, days: number): Run {
     if (!isOpen(s.now) || s.now % DAY > T.OPEN_UNTIL - 100 || (!parcels.length && !bargains && !pickups)) return false
     if (parcels.length) {
       if (at === HOME) for (const o of parcels) load(o.itemId)
-      if (parcels.some(o => withYou(s, o.itemId, 'post'))) go(PLACES.post)
-      for (const o of parcels) if (withYou(s, o.itemId, 'post')) { g.dispatch({ type: 'ship', orderId: o.id }) }
+      if (parcels.some(o => withYou(s, o.itemId, 'post') || standIn(s, o.itemId, 'post'))) go(PLACES.post)
+      for (const o of parcels) if ((withYou(s, o.itemId, 'post') || standIn(s, o.itemId, 'post'))) { g.dispatch({ type: 'ship', orderId: o.id }) }
       talks++
     }
     if (bargains) {

@@ -73,13 +73,18 @@ The table under "Where it ended up" was measured again with this version. It mov
 
 | Player | Reached $3,000 | On day (range) | Real minutes | Worth after day 3 | Day 6 | Day 9 | Day 12 | From the store | Ever owed money |
 |---|---|---|---|---|---|---|---|---|---|
-| Careful: buys low, tells the truth, never goes online | 40 of 40 | 16 (11 to 24) | 81 (fastest 57) | $351 | $1013 | $1762 | $2817 | $0 | 7 |
-| Sensible: careful, plus AliExcess and a store run from what is on screen | 40 of 40 | 14 (10 to 17) | 74 (fastest 49) | $276 | $983 | $2265 | $3496 | $1589 | 15 |
-| Dropshipper: everything into the store once there is one | 40 of 40 | 13 (10 to 17) | 66 (fastest 46) | $330 | $1457 | $2387 | $3020 | $1723 | 13 |
-| Greedy store: every claim, high price, answers nobody (13 days) | 3 of 40 | mostly not | 72 (fastest 47) | $330 | $1839 | $1966 | $1874 | $-683 | 28 |
+| Careful: buys low, tells the truth, never goes online | 40 of 40 | 16 (11 to 23) | 81 (fastest 57) | $351 | $1013 | $1762 | $2817 | $0 | 7 |
+| Sensible: careful, plus AliExcess and a store run from what is on screen | 40 of 40 | 15 (10 to 21) | 77 (fastest 51) | $276 | $1013 | $2241 | $3417 | $1372 | 14 |
+| Dropshipper: everything into the store once there is one | 40 of 40 | 14 (11 to 18) | 68 (fastest 51) | $330 | $1278 | $2130 | $2812 | $1500 | 13 |
+| Greedy store: every claim, high price, answers nobody (13 days) | 0 of 40 | mostly not | 72 (fastest -) | $282 | $1315 | $1615 | $1657 | $-766 | 33 |
+| Shrewd: a dropshipper who picks what is dear and well reviewed, with two claims | 40 of 40 | 13 (10 to 17) | 66 (fastest 49) | $330 | $1435 | $2296 | $2965 | $1650 | 13 |
+| Bold: the same, making every claim, at a fair price, answering everyone | 39 of 40 | 17 (8 to 22) | 82 (fastest 36) | $330 | $1470 | $2078 | $2500 | $1365 | 13 |
 
-One setting changed: a dollar of ads brings 6.2 visitors instead of 6.5. At 6.5 a player who put everything into the store could finish in 35 real minutes, and the design says nobody should manage it in under 40.
+What changed, after a review found that ticking every claim was always best:
 
-For the sensible player, a middling 38% of the profit comes from the store. The design asks for about 40%.
+- Only the best claim counts in full. Each one after it brings in half as much as the one before, while the complaints keep adding up. Making all eight now takes 82 real minutes, against 66 for making two.
+- A dollar of ads brings 5.8 visitors instead of 6.5, so that players who put everything into the store do not finish too soon.
 
-The plan asked for 10 to 13 days and this lands on 14. The changes that brought it to 13 also let the fastest player finish too soon, so the 60 to 90 real minutes won, as before.
+The design says nobody should finish in under 40 real minutes. Over 400 games at these numbers one did, in 36: a store with every claim that sold out before anybody had time to complain. Getting rid of that would slow the game down for everybody else.
+
+For the sensible player about 35% of the profit comes from the store. The design asks for about 40%. The plan asked for 10 to 13 days and this lands on 15. Real minutes stay inside 60 to 90, and they win when the two disagree.
