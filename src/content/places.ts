@@ -18,6 +18,14 @@ export const DRIVEWAYS: (P2 & { side: 'near' | 'far' })[] = [
   { x: 58, z: 10.4, side: 'near' }, { x: 64, z: 23.6, side: 'far' }, { x: 70, z: 10.4, side: 'near' },
 ]
 
+const ORDINALS = ['first', 'second', 'third', 'fourth']
+/** How you would tell somebody walking into town. */
+export function drivewayName(i: number): string {
+  const { side } = DRIVEWAYS[i]!
+  const n = DRIVEWAYS.slice(0, i).filter(d => d.side === side).length
+  return `the ${ORDINALS[n]} driveway on the ${side === 'near' ? 'left' : 'right'}`
+}
+
 /** Free things turn up here. The first six are on your own street. */
 export const CURBS: P2[] = [
   { x: 1.6, z: 13 }, { x: 5.2, z: 13 }, { x: -6, z: 13 }, { x: 13.4, z: 13 }, { x: -13, z: 13 }, { x: 7, z: 20.8 },

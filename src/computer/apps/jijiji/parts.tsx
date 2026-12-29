@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact'
 import type { AppContext } from '../../registry'
 
-export type View = 'browse' | 'post' | 'messages' | 'mine'
+export type View = 'browse' | 'post' | 'messages' | 'mine' | 'orders'
 
 /** What jijiji needs from the world outside the rules. */
 export interface JijijiDeps {

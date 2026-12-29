@@ -61,7 +61,7 @@ it('imports a valid file and rejects a broken one with a message, keeping the cu
   expect(text()).toContain('That file is not a save from this game.'); expect(game.state.cash).toBe(4317)
   const other = newGame(2); other.cash = 123456
   await choose(new File([encode(other)], 'y.json'))
-  expect(game.state.cash).toBe(123456); expect(text()).toContain('Loaded')
+  expect(game.state.cash).toBe(123456); expect(root.textContent).toContain('Loaded'); expect(root.querySelector('.app')).toBeNull()
 })
 it('changes quality, mouse speed and effects', async () => {
   const { settings } = settingsStart()
@@ -75,4 +75,13 @@ it('stops claiming the game is saved once saving fails', async () => {
   expect(text()).toContain('Saved in this browser')
   works = false; game.dispatch({ type: 'flag', name: 'x' }); await flush()
   expect(text()).toContain('will not let the game save')
+})
+
+it('Net Worth shows what you owe, the fridge list, the next rent and money on its way', async () => {
+  const { game } = start(netWorthApp); expect(text()).not.toContain('Owed to your parents'); expect(text()).toContain('Rent is $25')
+  const s = game.state as import('../../src/rules/types').GameState
+  s.owed = 4000; s.owedSince = 0; s.fridge = [{ text: 'Shed rent, week 1', amount: 4000, at: 0 }]
+  s.orders.push({ id: 'o', listingId: 'x', itemId: 'i', typeId: 'lamp', buyer: 'Winnie', price: 2000, postage: 700, lie: 0, shipBy: 0, payAt: 9999, refundAt: null, state: 'sent' })
+  game.dispatch({ type: 'flag', name: 'x' }); await flush()
+  expect(text()).toContain('Owed to your parents'); expect(text()).toContain('$40'); expect(text()).toContain('Shed rent, week 1'); expect(text()).toContain('On its way'); expect(text()).toContain('$20')
 })

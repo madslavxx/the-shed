@@ -11,13 +11,12 @@ export function buildWaterTower(): Group {
   p.cyl(2.8, 2.8, 3.2, C.trim, [0, 10.9, 0], undefined, 24).cyl(2.95, 2.95, 0.2, C.red, [0, 9.4, 0], undefined, 24).add(new ConeGeometry(3.1, 1.6, 24), C.red, [0, 13.3, 0]).ball(0.22, C.yellow, [0, 14.2, 0])
   const g = new Group()
   // The name is on both the side facing your yard and the side facing the street.
-  const name = buildSign(5.6, 1.5, 1024, lettering(['Middling'], C.red), new CylinderGeometry(2.83, 2.83, 1.5, 24, 1, true, -1, 2))
+  const name = buildSign(4.25, 1.4, 1024, lettering(['Middling'], C.red), new CylinderGeometry(2.83, 2.83, 1.4, 24, 1, true, -0.75, 1.5))
   name.position.y = 11
   name.rotation.y = Math.PI
   const west = name.clone()
-  west.rotation.y = -Math.PI / 2 - 0.5
-  west.scale.setScalar(1.002)
-  g.add(p.build(), name)
+  west.rotation.y = -Math.PI / 2
+  g.add(p.build(), name, west)
   g.position.set(130, 0, 60)
   g.scale.setScalar(2.4)
   return g

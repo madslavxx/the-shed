@@ -82,7 +82,7 @@ export function buildShed() {
   poster.rotation.y = Math.PI / 2
 
   const monitor = new Parts().box(0.66, 0.52, 0.1, '#efe6cf', [0, 0.35, 0]).box(0.4, 0.34, 0.24, '#d8cda9', [0, 0.35, -0.16])
-    .box(0.12, 0.1, 0.12, '#d8cda9', [0, 0.06, -0.04]).box(0.32, 0.03, 0.24, '#efe6cf', [0, 0.015, -0.04]).build()
+    .box(0.56, 0.4, 0.006, C.dark, [0, 0.36, 0.05]).box(0.12, 0.1, 0.12, '#d8cda9', [0, 0.06, -0.04]).box(0.32, 0.03, 0.24, '#efe6cf', [0, 0.015, -0.04]).build()
   monitor.position.set(DESK.x, 0.8, DESK.z - 0.05)
   const screen = buildSign(0.56, 0.4, 448, (c, sw, sh) => {
     c.fillStyle = C.pink; c.fillRect(0, 0, sw, sh)
@@ -118,5 +118,5 @@ export function buildShed() {
   glow.position.set(DESK.x, 1.2, DESK.z + 0.5)
 
   g.add(shellMesh, inside.build(), poster, monitor, note, bed, bulb, glow)
-  return { group: g, monitor, note, bed }
+  return { group: g, monitor, note, bed, /** Whether the cord is in. */ power(on: boolean) { screen.visible = on; glow.visible = on } }
 }

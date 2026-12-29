@@ -3,6 +3,7 @@ import { CONDITION_NAMES, itemType } from '../content/itemTypes'
 import type { Game } from '../rules/game'
 import type { Item } from '../rules/types'
 import { clockOf } from '../rules/clock'
+import { powerOff } from '../rules/debt'
 import { daylight } from './daylight'
 import type { Target } from './interact'
 import { CURBS } from '../content/places'
@@ -84,6 +85,7 @@ export function createYard(scene: Scene, game: Game, uses: YardUses) {
         : i.where.at === 'curb' ? [{ ...CURBS[i.where.spot]!, r: radiusOf(i) }] : []))
     },
     targets(): Target[] {
+      fixed[0]!.prompt = powerOff(game.state) ? '[E] It is unplugged. Dinner is until 8.' : '[E] Use the computer'
       return [...fixed, ...game.state.items.flatMap(item => {
         const object = models.get(item.id)
         return object ? [{ id: item.id, object, prompt: `[E] Pick up ${itemType(item.typeId).name} (${CONDITION_NAMES[item.condition]})`, use: () => uses.item(item) }] : []
@@ -91,6 +93,7 @@ export function createYard(scene: Scene, game: Game, uses: YardUses) {
     },
     update(eye: Vector3) {
       sky.mesh.position.copy(eye)
+      shed.power(!powerOff(game.state))
       const { minuteOfDay } = clockOf(game.state.now)
       if (minuteOfDay === litFor) return
       litFor = minuteOfDay

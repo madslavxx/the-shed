@@ -11,6 +11,7 @@ import { createSettings } from './platform/settings'
 import { createStorage } from './platform/storage'
 import { clockOf } from './rules/clock'
 import { Game, newGame } from './rules/game'
+import { powerOff } from './rules/debt'
 import { dealOf } from './rules/meetups'
 import { dueNote, objective } from './rules/objective'
 import type { Action, Item } from './rules/types'
@@ -322,6 +323,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   let settled = false
   const sitDown = async () => {
     if (sitting || busy) return
+    if (powerOff(game.state)) { hud.toast('The cord is unplugged at the house. Pay your parents, or come back at 8.'); return }
     sitting = true
     seat.at.copy(camera.position); seat.look.copy(camera.quaternion)
     if (held) held.model.visible = false
@@ -439,6 +441,11 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
       camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ')
       camera.updateMatrixWorld()
       if (held) held.model.quaternion.slerp(sway.setFromAxisAngle(new Vector3(0, 1, 0), 0.45 + Math.sin(walked * 2.2) * 0.05), 0.2)
+    }
+    // Cut off mid-sentence. Everything on the screen is still there when the power is back.
+    if (settled && powerOff(s) && !move.active && mode === 'computer') {
+      sound.fail()
+      void standUp().then(() => hud.toast('Text from Dad: I need the outlet for dinner. It is yours again at 8, or when the fridge is clear.', 10))
     }
     if (!busy && (mode === 'walk' || mode === 'computer' || mode === 'phone')) {
       const note = dueNote(s)

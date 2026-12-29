@@ -4,6 +4,9 @@ import { createDesktop } from '../../src/computer/desktop'
 import type { Photo } from '../../src/world/photo'
 import { BACKGROUND_ADS } from '../../src/content/backgroundAds'
 import type { Condition } from '../../src/rules/types'
+import { sellerAds } from '../../src/rules/buying'
+import { orderStatus } from '../../src/rules/shipping'
+import type { Order } from '../../src/rules/types'
 import { bare, Game, give, post, shed } from '../rules/helpers'
 
 let root: HTMLElement
@@ -166,4 +169,62 @@ it('has at least 25 background ads with everything filled in', () => {
 it.each([['junk', 'Condition: junk'], ['worn', 'Condition: worn'], ['good', 'Condition: good'], ['likeNew', 'Condition: like new']] as const)('shows that a %s thing is in that condition, but not what it is worth', async (condition, words) => {
   start({ view: 'post', condition })
   expect(text()).toContain(words)
+})
+
+const pictures = () => [...root.querySelectorAll<HTMLButtonElement>('.jj .ad')]
+const openAd = async (state: Parameters<typeof sellerAds>[0]) => {
+  const ad = sellerAds(state).find(a => pictures().some(b => b.textContent!.includes(a.title) && b.textContent!.includes(a.seller)))!
+  pictures().find(b => b.textContent!.includes(ad.title) && b.textContent!.includes(ad.seller))!.click(); await flush()
+  return ad
+}
+it('makes an offer from an ad page, shows the seller typing, then the answer', async () => {
+  const { s, game } = start(); s.now = 720; game.dispatch({ type: 'flag', name: 'x' }); await flush()
+  const ad = await openAd(s)
+  await type('offer', 'banana'); await click('Make an offer'); expect(text()).toContain('Enter a price like 40 or 39.99')
+  await type('offer', String(ad.price / 100 - 1)); await click('Make an offer')
+  expect(s.purchases).toHaveLength(1); expect(text()).toContain(ad.seller); expect(text()).toContain('typing')
+  game.advance(31); await flush(); expect(text()).not.toContain('typing'); expect(s.purchases[0]!.unread).toBe(false)
+})
+it('says where and by when to collect once agreed', async () => {
+  const { s } = start(); const ad = await openAd(s)
+  await click(/^Pay the asking price/)
+  expect(s.purchases[0]).toMatchObject({ state: 'agreed', offer: ad.price })
+  expect(text()).toMatch(/driveway on the (left|right)/); expect(text()).toMatch(/before tomorrow|by tomorrow/i)
+  expect(text()).not.toContain('Condition')
+})
+it('haggles with a seller from Messages', async () => {
+  const { s, game } = start(); s.now = 720; const ad = sellerAds(s)[0]!; game.dispatch({ type: 'askSeller', key: ad.key, offer: 100 })
+  s.purchases[0]!.patience = 3; game.advance(31); await flush()
+  await click(/^Messages/); await click(new RegExp(ad.seller)); const p = s.purchases[0]!
+  await type('offer', '2'); await click('Offer'); expect(p.pending!.offer).toBe(200); game.advance(31); await flush()
+  await click(/^Agree/); expect(p.state).toBe('agreed')
+})
+it('offers "Also ship it" with the postage when posting, and not for bulky things', async () => {
+  const { s, game } = start({ view: 'post' }); expect(text()).toContain('Also ship it'); expect(text()).toContain('$14 postage')
+  root.querySelector<HTMLInputElement>('.jj [name=ships]')!.click(); await flush()
+  await type('price', '10'); await click('Post ad'); expect(s.listings[0]!.ships).toBe(true); expect(game.state.listings).toHaveLength(1)
+  root.remove(); start({ view: 'post', items: ['chair3'] }); expect(text()).not.toContain('Also ship it')
+})
+it('shows each order with orderStatus()', async () => {
+  const { s, game } = start({ view: 'mine' }); expect(button(/^Orders/)).toBeUndefined()
+  const o: Order = { id: 'o', listingId: 'x', itemId: 'i', typeId: 'lamp', buyer: 'Winnie', price: 2000, postage: 700, lie: 0, shipBy: s.now + 500, payAt: null, refundAt: null, state: 'ordered' }
+  s.orders.push(o, { ...o, id: 'o2', buyer: 'Mrs. Pike', state: 'sent', payAt: s.now + 900 }); game.dispatch({ type: 'flag', name: 'x' }); await flush()
+  await click(/^Orders/)
+  for (const x of s.orders) { expect(text()).toContain(x.buyer); expect(text()).toContain(orderStatus(s, x)) }
+})
+it('shows a trade as a picture and a name in Messages, with no price', async () => {
+  const { t, game } = await withReply(); Object.assign(t, { trade: { typeId: 'ham', condition: 'good' }, offer: 0 }); game.dispatch({ type: 'flag', name: 'x' })
+  await click(/^Messages/); await click(new RegExp(t.buyer.name))
+  expect(root.querySelector('.jj .swap img')).not.toBeNull(); expect(root.querySelector('.jj .swap')!.textContent).toContain('Whole ham')
+  expect(text()).not.toContain('$0'); expect(text()).not.toContain('Accept'); await click(/^Swap/); expect(t.state).toBe('scheduling')
+})
+it('shows where each buyer wants to meet beside the times', async () => {
+  const { s, t, game } = await withReply(); s.flags.firstSale = true; game.dispatch({ type: 'reply', threadId: t.id, move: 'accept' })
+  await click(/^Messages/); await click(new RegExp(t.buyer.name)); expect(text()).toContain('the gas station')
+  await click(/[AP]M$/); expect(s.meetups[0]!.place).toBe('gas'); expect(text()).toMatch(/at the gas station/)
+})
+it('keeps the draft and windows of one game out of another after importing', async () => {
+  const { game, os, s } = start({ view: 'post' }); await type('title', 'Secret goose')
+  game.load(structuredClone(s)); await flush(); expect(root.querySelector('.jj')).toBeNull()
+  os.open('jijiji', { view: 'post' }); await flush(); expect(root.querySelector<HTMLInputElement>('.jj [name=title]')!.value).not.toBe('Secret goose')
 })

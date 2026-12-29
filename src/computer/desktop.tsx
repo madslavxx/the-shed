@@ -190,7 +190,8 @@ export function createDesktop(root: HTMLElement, apps: AppDefinition[], game: Ga
     } finally { drawing = false }
   }
 
-  game.on(() => { draw() })
+  // Another game's windows and half-written ads are not yours.
+  game.on(e => { if (e.type === 'loaded') closeAll(); else draw() })
   // A smaller window must not leave anything out of reach.
   if (typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(() => {
@@ -199,12 +200,13 @@ export function createDesktop(root: HTMLElement, apps: AppDefinition[], game: Ga
       update(wins.reduce((all, w) => moveWin(resizeWin(all, w.id, Math.min(w.w, d.w), Math.min(w.h, d.h), d), w.id, w.x, w.y, d), wins))
     }).observe(root)
   }
+  function closeAll() { for (const w of [...wins]) close(w.id); notices = []; draw() }
   for (const a of apps) a.background?.(contextFor(a, {}))
   draw()
 
   return {
     open, close, notify,
-    closeAll() { for (const w of wins) close(w.id); notices = []; draw() },
+    closeAll,
     /** Notices nobody has looked at yet. */
     badge: () => notices.length,
     setVisible(v: boolean) {

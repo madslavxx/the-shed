@@ -40,7 +40,8 @@ function View({ ctx, deps }: { ctx: AppContext; deps: SettingsDeps }) {
     try {
       const s = await importFile(file)
       deps.loaded(s)
-      setSaid('Loaded. You are now that person.')
+      // This window belonged to the last game, so it is gone by now.
+      ctx.os.notify({ title: 'Loaded', text: 'You are now that person.' })
     } catch (e) { setSaid((e as Error).message) }
     try { input.value = '' } catch { /* some browsers refuse */ }
   }

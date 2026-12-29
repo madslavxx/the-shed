@@ -1,12 +1,13 @@
 import { CONDITION_NAMES, itemType } from '../../../content/itemTypes'
 import { sellerAds } from '../../../rules/buying'
+import { postageFor } from '../../../rules/shipping'
 import { isActive, parsePrice } from '../../../rules/listings'
 import { money } from '../../../rules/money'
 import type { Tone } from '../../../rules/types'
 import { type PageProps, Picture, Problem } from './parts'
 
-export interface Draft { itemId: string | null; tone: Tone; title: string | null; price: string; problem: string }
-export const newDraft = (): Draft => ({ itemId: null, tone: 'honest', title: null, price: '', problem: '' })
+export interface Draft { itemId: string | null; tone: Tone; title: string | null; price: string; ships: boolean; problem: string }
+export const newDraft = (): Draft => ({ itemId: null, tone: 'honest', title: null, price: '', ships: false, problem: '' })
 
 const TONES: [Tone, string][] = [['honest', 'Honest'], ['hyped', 'Hyped'], ['lying', 'A lie']]
 
@@ -20,6 +21,7 @@ export function PostAd({ ctx, deps, go, draft, setDraft }: PageProps & { draft: 
       : 'You have nothing to sell. People leave free things at the curb. Go and be a person who takes them.'}</p>
   }
   const type = itemType(item.typeId)
+  const postage = postageFor(type.id)
   const photo = deps.lastPhoto(item.id)
   const set = (change: Partial<Draft>) => setDraft({ ...draft, itemId: item.id, problem: '', ...change })
   const submit = (e: Event) => {
@@ -27,7 +29,7 @@ export function PostAd({ ctx, deps, go, draft, setDraft }: PageProps & { draft: 
     const price = parsePrice(draft.price)
     if (price === null) { set({ problem: 'Enter a price like 40 or 39.99.' }); return }
     const result = ctx.game.dispatch({
-      type: 'postListing', itemId: item.id, tone: draft.tone, title: draft.title ?? type.name, price, photo: photo?.image ?? null, photoScore: photo?.score ?? 0,
+      type: 'postListing', itemId: item.id, tone: draft.tone, title: draft.title ?? type.name, price, photo: photo?.image ?? null, photoScore: photo?.score ?? 0, ...(draft.ships && postage ? { ships: true } : {}),
     })
     if (!result.ok) { set({ problem: result.reason }); return }
     setDraft(newDraft())
@@ -38,15 +40,15 @@ export function PostAd({ ctx, deps, go, draft, setDraft }: PageProps & { draft: 
       <div class="split">
         <div>
           <Picture image={photo?.image ?? null} title={type.name} />
+          {draft.problem && <Problem>{draft.problem}</Problem>}
+          <button class="go" type="submit">Post ad</button>
           <p class="tip">{photo ? 'Not happy with it? Take another. The newest one is used.' : 'Put it down somewhere, look at it and press F. Ads without a photo get fewer replies.'}</p>
           <p class="tip">Condition: {CONDITION_NAMES[item.condition]}</p>
           <p class="tip">Other people are asking {sellerAds(state).filter(a => a.typeId === item.typeId).map(a => `${money(a.price)} (${CONDITION_NAMES[a.claims].toLowerCase()})`).join(', ') || 'nothing today'}.</p>
-          {draft.problem && <Problem>{draft.problem}</Problem>}
-          <button class="go" type="submit">Post ad</button>
         </div>
         <div class="fields">
           <label>What are you selling?
-            <select name="item" value={item.id} onChange={e => setDraft({ ...newDraft(), itemId: e.currentTarget.value, tone: draft.tone })}>
+            <select name="item" value={item.id} onChange={e => setDraft({ ...newDraft(), itemId: e.currentTarget.value, tone: draft.tone, ships: draft.ships })}>
               {mine.map(i => <option key={i.id} value={i.id}>{itemType(i.typeId).name}</option>)}
             </select>
           </label>
@@ -63,6 +65,10 @@ export function PostAd({ ctx, deps, go, draft, setDraft }: PageProps & { draft: 
               </label>
             ))}
           </fieldset>
+          {postage !== null && <label class={`tone${draft.ships ? ' on' : ''}`}>
+            <input type="checkbox" name="ships" checked={draft.ships} onChange={e => set({ ships: e.currentTarget.checked })} />
+            <span><b>Also ship it</b> People further away can order it. You take it to the post office and pay {money(postage)} postage.</span>
+          </label>}
         </div>
       </div>
     </form>

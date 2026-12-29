@@ -1,5 +1,5 @@
 import { nameOf } from '../content/itemTypes'
-import { PLACES } from '../content/places'
+import { drivewayName, PLACES } from '../content/places'
 import { DAY, whenLabel } from './clock'
 import { nextRent } from './debt'
 import { dealOf } from './meetups'
@@ -25,7 +25,7 @@ export function phoneScreen(s: Readonly<GameState>): PhoneScreen {
   const waitingOn: string[] = []
   for (const p of s.purchases) if (p.state === 'open' && p.pending) waitingOn.push(`${p.seller} is thinking about your ${money(p.pending.offer)} for the ${nameOf(p.typeId)}.`)
   for (const p of s.purchases) if (p.state === 'open' && !p.pending) waitingOn.push(`${p.seller} answered you about the ${nameOf(p.typeId)}. It is on the computer.`)
-  for (const p of s.purchases) if (p.state === 'agreed') waitingOn.push(`Pick up the ${nameOf(p.typeId)} for ${money(p.offer)} by ${whenLabel(s.now, p.until ?? s.now)}. It is in a driveway on the way to town.`)
+  for (const p of s.purchases) if (p.state === 'agreed') waitingOn.push(`Pick up the ${nameOf(p.typeId)} for ${money(p.offer)} by ${whenLabel(s.now, p.until ?? s.now)}. It is in ${drivewayName(p.driveway)} on the way to town.`)
   for (const o of s.orders) if (o.state === 'ordered') waitingOn.push(`Post the ${nameOf(o.typeId)} to ${o.buyer} by ${whenLabel(s.now, o.shipBy)}.`)
   for (const o of s.orders) if (o.state === 'sent') waitingOn.push(`${money(o.price)} for the ${nameOf(o.typeId)} arrives ${whenLabel(s.now, o.payAt ?? s.now)}.`)
   const rent = nextRent(s)
