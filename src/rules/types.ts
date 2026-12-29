@@ -159,6 +159,8 @@ export interface GameState {
   purchases: Purchase[]
   orders: Order[]
   deeds: Deed[]
+  /** From home, newest first. */
+  texts: { from: string; text: string; at: number }[]
 }
 
 export type Result = { ok: true } | { ok: false; reason: string }
@@ -189,6 +191,7 @@ export type Action =
   | { type: 'unstrap' }
   | { type: 'parkBike'; x: number; z: number; yaw: number }
   | { type: 'payDebt'; amount: Cents }
+  | { type: 'text'; meetupId: string; move: 'onMyWay' | 'late' | 'cancel' }
 
 export type GameEvent =
   | { type: 'minutePassed' }
@@ -213,7 +216,7 @@ export type GameEvent =
   | { type: 'charged'; amount: Cents; short: Cents; why: string }
   | { type: 'debtCleared' }
   | { type: 'meetupMissed'; meetupId: string }
-  | { type: 'meetupFailed'; meetupId: string; why: 'lie' | 'price' }
+  | { type: 'meetupFailed'; meetupId: string; why: 'lie' | 'price' | 'cancelled' }
 
 /** What each rules module is given to work with. */
 export interface Ctx {

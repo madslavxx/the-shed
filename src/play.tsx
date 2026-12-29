@@ -22,6 +22,7 @@ import { Dialog } from './ui/dialog'
 import { driveway, type Talk, townTalk } from './ui/townTalk'
 import { createHud } from './ui/hud'
 import { Pause } from './ui/pause'
+import { createPhone } from './ui/phone'
 import { sound } from './ui/sound'
 import { Title } from './ui/title'
 import { Viewfinder } from './ui/viewfinder'
@@ -212,6 +213,10 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     me = { ...me, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(face.y - EYE, Math.hypot(dx, dz)) }
     void move.to(camera.position, face, 0.3)
   }
+  // ---- The phone
+  const phone = createPhone(ui, game, { closed: () => { if (input.mode === 'phone') input.setMode('walk') } })
+  input.onPress('Tab', () => { if (!busy && input.mode === 'walk') { input.setMode('phone'); phone.open() } })
+
   // ---- Everyone else in town
   let talkingTo: string | null = null
   const chat = (name: string, t: Talk) => {
@@ -238,7 +243,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   /** Tells you something wherever you happen to be looking. */
   const tell = (title: string, text: string, seconds = 6) => {
     if (settled) desktop.notify({ title, text })
-    else hud.toast(`${title} ${text}`, seconds)
+    else hud.toast(`${title} ${text}${input.mode === 'walk' ? ' [Tab] Phone' : ''}`, seconds)
     sound.ding()
   }
   game.on(e => {
@@ -385,6 +390,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
 
   const passOut = async () => {
     if (input.mode === 'photo') lowerCamera('walk')
+    phone.close()
     await standUp()
     await wakeUp('You fell asleep where you stood')
   }
@@ -407,7 +413,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   const sway = new Quaternion()
   createLoop(dt => {
     const { mode } = input
-    if (!busy && (mode === 'walk' || mode === 'computer' || mode === 'photo')) game.advance(dt * T.GAME_MINUTES_PER_SECOND)
+    if (!busy && (mode === 'walk' || mode === 'computer' || mode === 'photo' || mode === 'phone')) game.advance(dt * T.GAME_MINUTES_PER_SECOND)
     const s = game.state
     const item = heldItem()
     if (mode === 'walk' || mode === 'photo') {
@@ -434,7 +440,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
       camera.updateMatrixWorld()
       if (held) held.model.quaternion.slerp(sway.setFromAxisAngle(new Vector3(0, 1, 0), 0.45 + Math.sin(walked * 2.2) * 0.05), 0.2)
     }
-    if (!busy && (mode === 'walk' || mode === 'computer')) {
+    if (!busy && (mode === 'walk' || mode === 'computer' || mode === 'phone')) {
       const note = dueNote(s)
       if (note) { game.dispatch({ type: 'flag', name: note.flag }); tell(`Text from ${note.from}:`, note.text, 10) }
     }
@@ -452,7 +458,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     const targetIsItem = !!target && s.items.some(i => i.id === target!.id)
     hud.set({
       objective: objective(s),
-      show: mode === 'walk' || mode === 'talk', cash: s.cash, time: `${clock.weekday.slice(0, 3)} ${clock.label}`, dot: mode === 'walk',
+      show: mode === 'walk' || mode === 'talk' || mode === 'phone', cash: s.cash, time: `${clock.weekday.slice(0, 3)} ${clock.label}`, dot: mode === 'walk',
       prompt: mode !== 'walk' || busy ? '' : bike.riding ? '[E] Get off' : target && !(item && targetIsItem) ? target.prompt : item ? `[E] Put down ${itemType(item.typeId).name}` : '',
       pockets: pockets ? `Pockets ${pockets}/${T.POCKETS}  [Q] take out` : '',
       hint: mode !== 'walk' ? '' : bike.riding ? '[F] Ring the bell' : input.dragLook ? 'Drag to look around, or click to hold the mouse' : targetIsItem && !item && s.items.some(i => i.id === target!.id && i.where.at === 'placed') ? '[F] Take a photo' : '',
@@ -475,7 +481,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     onPlay={() => begin(fresh())} onContinue={() => { if (saved) begin(saved) }} />)
 
   return {
-    game, input, camera, yard, town, bike, comic, buyers, folk, photos, desktop, storage,
+    game, input, camera, yard, town, bike, comic, buyers, folk, phone, photos, desktop, storage,
     place(p: Partial<PlayerState>) { me = { ...me, ...p } },
     /** For tests: lets time pass. */
     skip(minutes: number) { game.advance(minutes) },

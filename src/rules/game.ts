@@ -9,7 +9,8 @@ import { ship, shippingMinute } from './shipping'
 import { chooseSlot, readThread, reply, threadsMinute } from './haggle'
 import { firstCurb, pickUp, putDown, refreshCurb } from './items'
 import { listingsMinute, postListing, removeListing } from './listings'
-import { answer, isExpectingSomeone, isTalking, meetupsMinute, talk } from './meetups'
+import { answer, isExpectingSomeone, isTalking, meetupsMinute, sendText, talk } from './meetups'
+import { dueNote } from './objective'
 import { Rng } from './rng'
 import { recordWorth } from './worth'
 import { type Action, type Ctx, type GameEvent, type GameState, no, OK, type Result } from './types'
@@ -19,7 +20,7 @@ export function newGame(seed: number): GameState {
     version: 2, seed, rng: seed >>> 0, nextId: 1, now: T.WAKE, cash: T.START_CASH,
     items: [], listings: [], threads: [], meetups: [], reviews: [],
     stats: { sold: 0, earned: 0 }, worth: [], flags: {},
-    owed: 0, owedSince: null, fridge: [], rentsTaken: 0, bike: { ...BIKE_HOME }, thrift: [], pawned: [], purchases: [], orders: [], deeds: [],
+    owed: 0, owedSince: null, fridge: [], rentsTaken: 0, bike: { ...BIKE_HOME }, thrift: [], pawned: [], purchases: [], orders: [], deeds: [], texts: [],
   }
   firstCurb(makeCtx(s, () => {}))
   refreshThrift(makeCtx(s, () => {}))
@@ -74,7 +75,15 @@ export class Game {
       case 'reply': return reply(this.ctx, a)
       case 'chooseSlot': return chooseSlot(this.ctx, a)
       case 'read': return readThread(this.ctx, a)
-      case 'flag': this.ctx.s.flags[a.name] = true; return OK
+      case 'flag': {
+        const { s } = this.ctx
+        const note = dueNote(s)
+        // A text you have now had goes on your phone.
+        if (note?.flag === a.name) s.texts = [{ from: note.from, text: note.text, at: s.now }, ...s.texts].slice(0, 20)
+        s.flags[a.name] = true
+        return OK
+      }
+      case 'text': return sendText(this.ctx, a)
       case 'buyThrift': return buyThrift(this.ctx, a)
       case 'pawn': return pawn(this.ctx, a)
       case 'askSeller': return askSeller(this.ctx, a)

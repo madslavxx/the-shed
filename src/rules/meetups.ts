@@ -143,6 +143,22 @@ export function answer(ctx: Ctx, a: Extract<Action, { type: 'answer' }>): Result
   return OK
 }
 
+/** A quick text to someone who has agreed to meet. */
+export function sendText(ctx: Ctx, a: Extract<Action, { type: 'text' }>): Result {
+  const { s, rng, emit } = ctx
+  const d = dealOf(s, a.meetupId)
+  if (!d || (d.m.state !== 'booked' && d.m.state !== 'waiting')) return no('They are not expecting you.')
+  if (a.move === 'late' && d.m.extra) return no('You already said that once.')
+  const { mine, theirs } = MEET.texts[a.move]
+  d.t.messages.push({ from: 'me', text: rng.pick(mine), at: s.now }, { from: 'them', text: fill(rng.pick(theirs), { item: d.name }), at: s.now })
+  if (a.move === 'late') d.m.extra = T.LATE_WAITS
+  if (a.move !== 'cancel') return OK
+  review(ctx, d, 2, MEET.reviews.cancelled)
+  fail(ctx, d, 'refused')
+  emit({ type: 'meetupFailed', meetupId: d.m.id, why: 'cancelled' })
+  return OK
+}
+
 export const isTalking = (s: Readonly<GameState>) => s.meetups.some(m => m.state === 'talking')
 
 /** True if someone is waiting now, or will turn up before `until`. */
@@ -164,7 +180,7 @@ export function meetupsMinute(ctx: Ctx): void {
         fail(ctx, d, 'noShow')
         emit({ type: 'buyerNotComing', meetupId: m.id })
       } else if (s.now >= m.at) { m.state = 'waiting'; emit({ type: 'buyerArrived', meetupId: m.id }) }
-    } else if (m.state === 'waiting' && s.now >= m.at + T.BUYER_WAITS) {
+    } else if (m.state === 'waiting' && s.now >= m.at + T.BUYER_WAITS + m.extra) {
       const d = dealOf(s, m.id)
       if (!d) { m.state = 'missed'; continue }
       review(ctx, d, 1, MEET.reviews.missed)

@@ -1,6 +1,6 @@
 import type { MoveInput } from './player'
 
-export type Mode = 'title' | 'walk' | 'computer' | 'talk' | 'photo' | 'paused'
+export type Mode = 'title' | 'walk' | 'computer' | 'talk' | 'photo' | 'phone' | 'paused'
 
 const holdsMouse = (m: Mode) => m === 'walk' || m === 'photo'
 const RETRY_MS = 1500   // browsers refuse to recapture the mouse for about 1.25 s after Esc

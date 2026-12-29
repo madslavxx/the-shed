@@ -74,6 +74,7 @@ const state = shape({
     payAt: orNull(count), refundAt: orNull(count), state: oneOf('ordered', 'sent', 'paid', 'refunded', 'cancelled'),
   })),
   deeds: list(shape({ kind: oneOf('sold', 'lied', 'missed', 'listened', 'refunded'), name: text, typeId, at: count })),
+  texts: list(shape({ from: text, text, at: count })),
 })
 
 /** Everything still going on must point at something that exists. */
@@ -100,7 +101,7 @@ const UPGRADES: ((s: Loose) => Loose)[] = [
     meetups: each(s.meetups, { place: 'shed', comes: true, extra: 0, heard: 0 }),
     // No back rent for weeks when there was no rent.
     owed: 0, owedSince: null, fridge: [], rentsTaken: typeof s.now === 'number' ? rentsDueBy(s.now) : 0,
-    bike: { ...BIKE_HOME }, thrift: [], pawned: [], purchases: [], orders: [], deeds: [],
+    bike: { ...BIKE_HOME }, thrift: [], pawned: [], purchases: [], orders: [], deeds: [], texts: [],
   }),
 ]
 
@@ -114,5 +115,7 @@ export function decode(source: string): Decoded {
   if (!Number.isInteger(version) || version < 1) return { ok: false, reason: 'corrupt' }
   let s = v as Loose
   for (const upgrade of UPGRADES.slice(version - 1)) s = upgrade(s)
+  // Games saved while the town was being built had no texts yet.
+  s.texts ??= []
   return state(s) && joinsUp(s as GameState) ? { ok: true, state: s as GameState } : { ok: false, reason: 'corrupt' }
 }

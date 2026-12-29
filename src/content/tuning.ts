@@ -47,6 +47,8 @@ export const T = {
   BIKE_NEAR: 25,
   NO_SHOW: 0.6,
   EXCUSE_AFTER: 60,
+  /** Extra minutes someone waits if you text that you are late. */
+  LATE_WAITS: 60,
   MEET_FROM: 540,
   MEET_UNTIL: 1260,
   PRICE_DROP_CHANCE: 0.5,

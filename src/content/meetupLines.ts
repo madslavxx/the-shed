@@ -54,7 +54,14 @@ export const MEET = {
     'I am home now. It was a quiet drive.',
     'Your dad and I talked about gutters for two hours. You owe me.',
   ],
+  /** Quick texts from your phone, and what comes back. */
+  texts: {
+    onMyWay: { mine: ['On my way.', 'Leaving now.', 'Two minutes. Probably.'], theirs: ['ok', 'I am already looking at the clock.', 'Great. I am the one standing here.', 'Bring the {item}. Do not bring a friend.'] },
+    late: { mine: ['Running late, sorry.', 'Give me a bit longer?'], theirs: ['Fine. One hour. I have a magazine.', 'I will wait. I have nowhere better to be, and I did check.', 'One hour. Then I am telling people.'] },
+    cancel: { mine: ['Sorry, I have to call it off.'], theirs: ['I had already put my good coat on.', 'I told my family about the {item}. They were proud.', 'Right. Well. I will find the words, and then I will post them.'] },
+  },
   reviews: {
+    cancelled: ['Called it off by text. About a {item}. I have been dumped more gently.', 'Agreed on a {item}, then changed their mind. I was already in the car. The car was ready too.'],
     good: [
       'Honest seller. The {item} is exactly as bad as described.',
       'Quick, polite, lives in a shed. Five stars.',
