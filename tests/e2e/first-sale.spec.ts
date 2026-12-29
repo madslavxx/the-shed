@@ -10,7 +10,7 @@ const look = async (page: Page, id: string) => {
 }
 const mode = (page: Page) => read(page, s => s.input.mode)
 const meetup = (page: Page) => read(page, s => s.game.state.meetups.at(-1)?.state)
-const goal = (page: Page, text: string) => expect(page.locator('.objective')).toHaveText(text)
+const goal = (page: Page, text: string | RegExp) => expect(page.locator('.objective')).toHaveText(text)
 const reopen = async (page: Page) => { await page.reload(); await page.getByRole('button', { name: 'Continue' }).click(); await page.waitForTimeout(500) }
 
 test('wake up, sell the chair face to face, sleep, and carry on tomorrow', async ({ page }) => {
@@ -63,7 +63,7 @@ test('wake up, sell the chair face to face, sleep, and carry on tomorrow', async
   await page.getByText('HustleOS', { exact: true }).click()
   await page.getByText('Shut down').click()
   await expect.poll(() => mode(page)).toBe('walk')
-  await goal(page, 'Meet your buyer')
+  await goal(page, /^Meet .+ at your shed/)
   await skip(page, await read(page, s => s.game.state.meetups.at(-1).at - s.game.state.now + 1))
   expect(await meetup(page)).toBe('waiting')
 
@@ -79,7 +79,7 @@ test('wake up, sell the chair face to face, sleep, and carry on tomorrow', async
   await page.keyboard.press('1')
   await expect(page.locator('.burst')).toHaveText('KA-CHING!')
   await expect.poll(() => read(page, s => s.game.state.cash)).toBe(before + price)
-  await goal(page, 'Save $3,000 for an apartment')
+  await goal(page, 'See what the thrift store has')
   await reopen(page)
   expect(await read(page, s => s.game.state.cash)).toBe(before + price)
 

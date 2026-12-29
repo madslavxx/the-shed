@@ -1,5 +1,5 @@
-// Plays the real game with only the keyboard and mouse, in real time, and reports how it went.
-// It looks at the game's state to know where things are, but never changes it.
+// Plays the real game with only the keyboard and mouse and reports how it went.
+// It looks at the game's state to know where things are, but never changes it. The one cheat: time passes faster while it waits at the computer.
 // Usage: node scripts/robot-player.mjs <days> <folder>
 import { chromium } from '@playwright/test'
 const days = Number(process.argv[2] ?? 3)
@@ -15,7 +15,7 @@ const look = () => p.evaluate(() => {
   const { game, input, camera, yard, buyers } = __shed, s = game.state, e = camera.rotation
   const targets = [...yard.targets(), ...buyers.targets()].map(t => { t.object.updateWorldMatrix(true, true); const g = t.object.geometry; let c = t.object.position; if (g) { g.computeBoundingBox(); c = g.boundingBox.getCenter(c.clone()).applyMatrix4(t.object.matrixWorld) } return { id: t.id, x: c.x, y: buyers.targets().some(q => q.id === t.id) ? 1.2 : c.y, z: c.z } })
   return { mode: input.mode, x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw: e.y, pitch: e.x, targets, now: s.now, cash: s.cash, sold: s.stats.sold, prompt: document.querySelector('.prompt')?.textContent ?? '',
-    items: s.items.map(i => ({ id: i.id, type: i.typeId, where: i.where, listed: s.listings.some(l => l.itemId === i.id && (l.status === 'live' || l.status === 'agreed')), agreed: s.listings.some(l => l.itemId === i.id && l.status === 'agreed') })), meetups: s.meetups.map(m => ({ id: m.id, state: m.state, at: m.at })) }
+    items: s.items.map(i => ({ id: i.id, type: i.typeId, where: i.where, listed: s.listings.some(l => l.itemId === i.id && (l.status === 'live' || l.status === 'agreed')), agreed: s.listings.some(l => l.itemId === i.id && l.status === 'agreed') })), meetups: s.meetups.map(m => ({ id: m.id, state: m.state, at: m.at, place: m.place, item: s.listings.find(l => l.id === s.threads.find(t => t.id === m.threadId)?.listingId)?.itemId })) }
 })
 let mx = 640, my = 360, held = false
 const turn = async (dyaw, dpitch) => {
@@ -44,12 +44,25 @@ const out = async () => { const s = await look(); if (Math.abs(s.x) < 2.5 && Mat
 const into = async () => { const s = await look(); if (!(Math.abs(s.x) < 2.5 && Math.abs(s.z) < 2.1)) { await walk(0, 3.4); await walk(0, 1) } }
 const use = async id => { const t = (await look()).targets.find(q => q.id === id); if (!t) return false; await aim(t.x, t.y, t.z); await p.waitForTimeout(80); await letGo(); await p.keyboard.press('KeyE'); await p.waitForTimeout(120); return true }
 let firstSale = 0
+const answers = async () => { for (let i = 0; i < 5 && (await look()).mode === 'talk'; i++) { await p.keyboard.press('1'); await p.waitForTimeout(250) } }
+/** Carries something to the gas station on foot, waits for them, sells it and walks home. */
+const toTown = async m => {
+  await leave(); await out()
+  const thing = (await look()).items.find(i => i.id === m.item)
+  if (thing?.where.at === 'placed') { await walk(thing.where.x, thing.where.z + 1.1, 0.5); await use(thing.id) }
+  const left = Date.now()
+  await walk(0.4, 10.5); await walk(1, 13.8); for (let x = 26; x < 110; x += 14) await walk(x, 13.4, 1); await walk(112, 12.6, 0.6)
+  const there = await look(); console.log(real(), `walked to the gas station in ${((Date.now() - left) / 1000).toFixed(0)}s, carrying ${there.items.find(i => i.id === m.item)?.type}, at ${there.x.toFixed(0)},${there.z.toFixed(0)}`)
+  for (let i = 0; i < 60; i++) { const s = await look(), now = s.meetups.find(q => q.id === m.id); const t = s.targets.find(q => q.id === m.id); if (now.state === 'noShow') break; if (now.state === 'waiting' && t && t.z < 10) { await walk(t.x + 0.8, t.z + 1.6, 0.4); await use(m.id); await p.waitForTimeout(150); if (i < 60) await p.screenshot({ path: `${dir}/robot-gas.png` }); await answers(); break } if (now.state === 'booked') await p.evaluate(() => __shed.skip(2)); await p.waitForTimeout(250) }
+  const s = await look(); console.log(real(), 'gas station meetup', s.meetups.find(q => q.id === m.id).state, 'cash', s.cash / 100)
+  for (let x = 100; x > 4; x -= 14) await walk(x, 13.4, 1); await walk(0.4, 13.4); await walk(0.4, 9)
+}
 const leave = async () => { if ((await look()).mode === 'computer') { await p.click('text=HustleOS'); await p.click('text=Shut down'); await p.waitForFunction(() => __shed.input.mode === 'walk') } }
 const sit = async () => { if ((await look()).mode === 'computer') return; await into(); await walk(0.5, -0.5); await use('computer'); await p.waitForFunction(() => __shed.input.mode === 'computer'); await p.waitForSelector('.monitor.on'); await p.waitForTimeout(300) }
 
 await p.goto('http://127.0.0.1:5199/'); await p.getByRole('button', { name: 'Play', exact: true }).click(); await p.waitForTimeout(300)
 let spots = 0
-for (let day = 1; day <= days; day++) {
+for (let day = 1; day <= days && Date.now() - began < 100_000; day++) {
   await out()
   const finds = (await look()).items.filter(i => i.where.at === 'curb').slice(0, 2)
   for (const f of finds) {
@@ -69,7 +82,9 @@ for (let day = 1; day <= days; day++) {
   for (;;) {
     let s = await look()
     if (s.now % 1440 >= 1260 || s.now >= day * 1440) break
-    const waiting = s.meetups.find(m => m.state === 'waiting' || m.state === 'talking')
+    const trip = s.meetups.find(m => m.place === 'gas' && ((m.state === 'booked' && m.at - s.now < 90) || m.state === 'waiting'))
+    if (trip && Date.now() - began < 100_000) { await toTown(trip); continue }
+    const waiting = s.meetups.find(m => m.place !== 'gas' && (m.state === 'waiting' || m.state === 'talking'))
     if (waiting) {
       await leave(); await out(); await walk(1.2, 3.6, 0.4)
       for (let i = 0; i < 60; i++) { const t = (await look()).targets.find(q => q.id === waiting.id); if (!t || t.z < 6.2) break; await p.waitForTimeout(400) }
@@ -99,7 +114,9 @@ for (let day = 1; day <= days; day++) {
       await open.nth(i).click({ timeout: 1000 }).catch(() => {}); await p.waitForTimeout(40)
       const slot = p.locator('.jj .replies .go:not([disabled])'); if (await slot.first().isVisible()) await slot.first().click({ timeout: 1000 }).catch(() => {})
     }
-    await p.waitForTimeout(500)
+    // Nothing to do but wait.
+    await p.evaluate(() => __shed.skip(8)); await p.waitForTimeout(120)
+    if (Date.now() - began > 100_000) { console.log(real(), 'that is long enough'); break }
   }
   await leave(); await into(); await walk(-0.9, 0.6); await use('bed'); await p.waitForTimeout(200)
   const sure = p.getByRole('button', { name: 'Sleep', exact: true }); if (await sure.isVisible()) await sure.click()
