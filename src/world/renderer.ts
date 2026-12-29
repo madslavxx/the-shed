@@ -11,6 +11,7 @@ export function createComicRenderer(canvas: HTMLCanvasElement) {
   let width = 1
   let height = 1
   let quality: Quality = 'high'
+  let view: PerspectiveCamera | null = null
 
   const apply = () => {
     // High-density screens gain little from more than 1.5x and cost a lot.
@@ -27,7 +28,7 @@ export function createComicRenderer(canvas: HTMLCanvasElement) {
 
   return {
     gl,
-    render: draw,
+    render(scene: Scene, camera: PerspectiveCamera) { view = camera; draw(scene, camera) },
     resize(w: number, h: number) { width = Math.max(1, w); height = Math.max(1, h); apply() },
     setQuality(q: Quality) { quality = q; apply() },
     /** Draws one picture at a fixed size and returns it as a JPEG data URL. */
@@ -42,7 +43,7 @@ export function createComicRenderer(canvas: HTMLCanvasElement) {
       camera.aspect = aspect
       camera.updateProjectionMatrix()
       apply()
-      draw(scene, camera)
+      if (view) draw(scene, view)
       return image
     },
     dispose() { ink.dispose(); gl.dispose() },

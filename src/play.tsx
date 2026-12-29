@@ -9,21 +9,25 @@ import type { Item } from './rules/types'
 import { Dialog } from './ui/dialog'
 import { createHud } from './ui/hud'
 import { Pause } from './ui/pause'
+import { Viewfinder } from './ui/viewfinder'
 import { createInput } from './world/input'
 import { pickTarget, type Target } from './world/interact'
 import { findSpot, inShed, SPAWN } from './world/layout'
 import { buildItem } from './world/models/items'
+import { createPhotos, PHOTO_FOV } from './world/photo'
+import { lightAt } from './world/daylight'
 import { EYE, type PlayerState, stepPlayer, turnPlayer } from './world/player'
 import { createComicRenderer } from './world/renderer'
 import { createYard, radiusOf } from './world/yard'
 
+const FOV = 68
 const wait = (seconds: number) => new Promise<void>(done => setTimeout(done, seconds * 1000))
 
 export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   const game = new Game(newGame((Math.random() * 2 ** 31) | 0))
   const comic = createComicRenderer(canvas)
   const scene = new Scene()
-  const camera = new PerspectiveCamera(68, 1, 0.06, 400)
+  const camera = new PerspectiveCamera(FOV, 1, 0.06, 400)
   scene.add(camera)
   const input = createInput(canvas)
   const hud = createHud(ui)
@@ -114,8 +118,59 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   })
   game.on(e => {
     if (e.type === 'itemMoved' || e.type === 'sold') showHeld()
+    if (e.type === 'sold') photos.forget(e.itemId)
     if (e.type === 'dayStarted' && e.passedOut) void fadeAnd('You fell asleep where you stood', wakeAt)
   })
+
+  // ---- The camera
+  const photos = createPhotos(comic, scene)
+  let subject: string | null = null
+  let shot: { image: string; comment: string; n: number } | null = null
+  let shotGone: ReturnType<typeof setTimeout> | undefined
+  const placedThing = (reach: number) => pickTarget(camera, yard.targets()
+    .filter(t => game.state.items.some(i => i.id === t.id && i.where.at === 'placed')).map(t => ({ ...t, reach })))
+  const drawFinder = () => show(<Viewfinder shot={shot} drag={input.dragLook} />)
+  const lens = (fov: number) => { camera.fov = fov; camera.updateProjectionMatrix() }
+  const raiseCamera = () => {
+    const thing = placedThing(6)
+    if (!thing) { hud.toast(heldItem() ? 'Put it down first. You need both hands.' : 'Put something down and look at it first.'); return }
+    subject = thing.id
+    shot = null
+    if (held) held.model.visible = false
+    lens(PHOTO_FOV)
+    input.setMode('photo')
+    drawFinder()
+  }
+  const lowerCamera = (next: 'walk' | null) => {
+    lens(FOV)
+    if (held) held.model.visible = true
+    show(null)
+    if (next) input.setMode(next)
+  }
+  const shoot = () => {
+    if (input.mode !== 'photo') return
+    const id = placedThing(6)?.id ?? subject
+    const item = game.state.items.find(i => i.id === id)
+    const model = item && yard.model(item.id)
+    if (!item || !model || item.where.at !== 'placed') return
+    const taken = photos.shoot(camera, { id: item.id, model }, lightAt(clockOf(game.state.now).minuteOfDay, item.where.zone === 'shed'))
+    if (taken.score > 0) game.dispatch({ type: 'flag', name: 'firstPhoto' })
+    shot = { image: taken.image, comment: taken.comment, n: (shot?.n ?? 0) + 1 }
+    drawFinder()
+    clearTimeout(shotGone)
+    shotGone = setTimeout(() => { shot = null; if (input.mode === 'photo') drawFinder() }, 1700)
+  }
+  input.onPress('KeyF', () => {
+    if (busy) return
+    if (input.mode === 'photo') lowerCamera('walk')
+    else if (input.mode === 'walk') raiseCamera()
+  })
+  input.onPress('Space', shoot)
+  canvas.addEventListener('mousedown', e => {
+    if (e.button === 2 && input.mode === 'photo') lowerCamera('walk')
+    else if (e.button === 0 && input.locked) shoot()
+  })
+  canvas.addEventListener('contextmenu', e => e.preventDefault())
 
   // ---- Keys
   let target: Target | null = null
@@ -134,6 +189,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     showHeld()
   })
   input.onMode(mode => {
+    if (mode === 'paused') lowerCamera(null)
     if (mode === 'paused') show(<Pause onResume={() => { show(null); input.setMode('walk') }} />)
   })
 
@@ -171,12 +227,12 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
       show: mode === 'walk' || mode === 'talk', cash: s.cash, time: `${clock.weekday.slice(0, 3)} ${clock.label}`, dot: mode === 'walk',
       prompt: mode !== 'walk' || busy ? '' : target && !(item && targetIsItem) ? target.prompt : item ? `[E] Put down ${itemType(item.typeId).name}` : '',
       pockets: pockets ? `Pockets ${pockets}/${T.POCKETS}  [Q] take out` : '',
-      hint: mode === 'walk' && input.dragLook ? 'Drag to look around, or click to hold the mouse' : '',
+      hint: mode !== 'walk' ? '' : input.dragLook ? 'Drag to look around, or click to hold the mouse' : targetIsItem && !item && s.items.some(i => i.id === target!.id && i.where.at === 'placed') ? '[F] Take a photo' : '',
     })
     comic.render(scene, camera)
   }).start()
 
   show(<div class="cover"><button class="btn" onClick={() => { show(null); input.setMode('walk') }}>Play</button></div>)
 
-  return { game, input, camera, yard, place(p: Partial<PlayerState>) { me = { ...me, ...p } } }
+  return { game, input, camera, yard, photos, place(p: Partial<PlayerState>) { me = { ...me, ...p } } }
 }
