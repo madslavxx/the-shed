@@ -7,6 +7,11 @@ export interface HudState {
   cash: number
   time: string
   objective: string
+  /** Which way the objective is, in degrees to the right. Null hides the arrow. */
+  turn: number | null
+  metres: number
+  /** The name of the place you have just walked up to. */
+  arrived: string
   prompt: string
   hint: string
   pockets: string
@@ -40,6 +45,8 @@ function Hud(s: HudState) {
     <div class="hud">
       <div class="corner"><Cash amount={s.cash} /><div class="label plain">{s.time}</div></div>
       {s.objective && <div class="label objective">{s.objective}</div>}
+      {s.turn !== null && <div class="way"><svg viewBox="-12 -12 24 24" style={{ transform: `rotate(${s.turn}deg)` }}><path d="M0-9 8 7 0 3-8 7Z" /></svg>{s.metres} m</div>}
+      {s.arrived && <div class="shout arrived" key={s.arrived} role="status">{s.arrived}</div>}
       {s.dot && <div class="dot" />}
       {s.prompt && <div class="label prompt">{s.prompt}</div>}
       {(s.pockets || s.hint) && <div class="low">{s.pockets && <div class="label plain">{s.pockets}</div>}{s.hint && <div class="label plain">{s.hint}</div>}</div>}
@@ -55,7 +62,7 @@ const Toasts = ({ toasts }: Pick<HudState, 'toasts'>) => (
 export function createHud(root: HTMLElement) {
   const el = root.appendChild(document.createElement('div'))
   el.className = 'hud-layer'
-  let state: HudState = { show: false, cash: 0, time: '', objective: '', prompt: '', hint: '', pockets: '', dot: true, toasts: [] }
+  let state: HudState = { show: false, cash: 0, time: '', objective: '', turn: null, metres: 0, arrived: '', prompt: '', hint: '', pockets: '', dot: true, toasts: [] }
   let next = 1
   const set = (change: Partial<HudState>) => {
     const keys = Object.keys(change) as (keyof HudState)[]

@@ -1,0 +1,22 @@
+// Follows the arrow into town and checks that money moving saves the game. Needs the dev server. Usage: node scripts/check-way.mjs <folder>
+import { chromium } from '@playwright/test'
+const dir = process.argv[2]
+const b = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--ignore-gpu-blocklist'] })
+const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.setDefaultTimeout(6000)
+p.on('pageerror', e => console.log('ERROR', e.message)); p.on('console', m => { if (m.type() === 'error') console.log('ERROR', m.text()) })
+await p.goto('http://127.0.0.1:5199/'); await p.getByRole('button', { name: 'Play', exact: true }).click(); await p.waitForTimeout(400)
+const shot = n => p.screenshot({ path: `${dir}/${n}.png` })
+const at = (x, z, yaw = -1.57) => p.evaluate(a => __shed.place({ ...a, pitch: 0 }), { x, z, yaw })
+await at(12, 16); await p.waitForTimeout(200); await shot('1-chair')
+await p.evaluate(() => { const g = __shed.game, s = g.state; s.now = 700; s.cash = 50000; s.flags.firstSale = true; s.items = []; g.load(s) })
+await at(60, 16); await p.waitForTimeout(200); await shot('2-thrift-far')
+await at(97, 21); await p.waitForTimeout(500); await shot('3-arrived'); console.log(await p.evaluate(() => document.querySelector('.arrived')?.textContent))
+await p.waitForTimeout(2600); console.log('name gone:', await p.locator('.arrived').count() === 0)
+await at(98, 25, Math.PI); await p.waitForTimeout(300); await shot('4-inside'); console.log(await p.evaluate(() => [document.querySelector('.objective').textContent, __shed.game.state.flags.sawThrift]))
+const saved = () => p.evaluate(() => __shed.storage.load()?.cash)
+await p.evaluate(() => __shed.game.dispatch({ type: 'buyThrift', index: __shed.game.state.thrift.findIndex(t => t.price < 50000) }))
+console.log('saved after buying:', await saved() === await p.evaluate(() => __shed.game.state.cash))
+await p.evaluate(() => { const s = __shed.game.state; s.owed = 4000; s.owedSince = 600; __shed.game.dispatch({ type: 'payDebt', amount: 1000 }) })
+console.log('saved after paying:', await saved() === await p.evaluate(() => __shed.game.state.cash))
+await at(20, 16); await p.waitForTimeout(200); await shot('5-parents')
+await b.close()

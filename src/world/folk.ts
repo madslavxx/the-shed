@@ -1,11 +1,11 @@
 import { type Scene, Vector3 } from 'three'
 import type { Who } from '../content/folkLines'
+import { FRONT_DOOR } from '../content/places'
 import { DAY } from '../rules/clock'
 import type { Game } from '../rules/game'
 import { isOpen } from '../rules/shops'
 import { lookFrom, turnTo } from './buyers'
 import type { Target } from './interact'
-import { HOUSE } from './layout'
 import { buildPerson, type Person, type PersonLook, posePerson } from './models/person'
 import type { Box2 } from './player'
 import { keeperAt, LANDLORD, shopById } from './townMap'
@@ -32,7 +32,7 @@ export const FOLK: Folk[] = [
   { id: 'folk:thrift', who: 'thrift', name: 'Dot', look: 5, wears: { hat: 'none', hair: '#d8d4e0', shirt: '#4be36a' }, ...keeperAt(shopById('thrift')) },
   { id: 'folk:pawn', who: 'pawn', name: 'Vince', look: 21, ...keeperAt(shopById('pawn')) },
   { id: 'folk:post', who: 'post', name: 'Mr. Lund', look: 34, wears: { hat: 'cap', hatColor: '#3b4a8c', shirt: '#39c6e8' }, ...keeperAt(shopById('post')) },
-  { id: 'folk:mom', who: 'mom', name: 'Mom', look: 8, wears: { hat: 'none', hair: '#c4482a', shirt: '#ff5b96' }, x: HOUSE.x - 1.3, z: HOUSE.z + 3.25, y: 0.18, yaw: 0 },
+  { id: 'folk:mom', who: 'mom', name: 'Mom', look: 8, wears: { hat: 'none', hair: '#c4482a', shirt: '#ff5b96' }, ...FRONT_DOOR, y: 0.18, yaw: 0 },
   { id: 'folk:landlord', who: 'landlord', name: 'The landlord', look: 55, ...LANDLORD },
   passer(1, 'Someone with a soup', 88, 102, NEAR), passer(2, 'A man with keys', 130, 152, NEAR), passer(3, 'A jogger, resting', 156, 172, NEAR), passer(4, 'Someone in a hurry', 200, 226, NEAR),
   passer(5, 'A woman with a clipboard', 87, 105, FAR), passer(6, 'Somebody’s uncle', 110, 150, FAR), passer(7, 'A tall teenager', 175, 208, FAR), passer(8, 'The neighbor', 30, 66, NEAR),

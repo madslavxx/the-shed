@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PEOPLE } from '../../src/content/buyers'
-import { itemType } from '../../src/content/itemTypes'
+import { itemType, nameOf } from '../../src/content/itemTypes'
 import { TOWN } from '../../src/content/townLines'
 import { trueValue } from '../../src/rules/items'
 import { gossip, greeting, pickPerson, remember } from '../../src/rules/people'
@@ -71,7 +71,7 @@ describe('traders', () => {
       const { t, item } = written('trader', i)
       expect(t.trade).not.toBeNull(); const share = trueValue(t.trade as Pick<Item, 'typeId' | 'condition'>) / trueValue(item)
       expect(share).toBeGreaterThanOrEqual(0.2); expect(share).toBeLessThanOrEqual(2.5); expect(t.trade!.typeId).not.toBe('lamp')
-      expect(t.messages[0]!.text.toLowerCase()).toContain(itemType(t.trade!.typeId).name.toLowerCase()); expect(t.messages[0]!.text).not.toContain('$')
+      expect(t.messages[0]!.text.toLowerCase()).toContain(nameOf(t.trade!.typeId).toLowerCase()); expect(t.messages[0]!.text).not.toContain('$')
       if (t.trade!.typeId === 'ham') hams++
     }
     expect(hams).toBeLessThan(40)

@@ -13,9 +13,10 @@ export function buildWaterTower(): Group {
   // The name is on both the side facing your yard and the side facing the street.
   const name = buildSign(4.25, 1.4, 1024, lettering(['Middling'], C.red), new CylinderGeometry(2.83, 2.83, 1.4, 24, 1, true, -0.75, 1.5))
   name.position.y = 11
-  name.rotation.y = Math.PI
+  // One towards the shops, one towards your street, far enough apart not to run together.
+  name.rotation.y = 2.5
   const west = name.clone()
-  west.rotation.y = -Math.PI / 2
+  west.rotation.y = -2
   g.add(p.build(), name, west)
   g.position.set(130, 0, 60)
   g.scale.setScalar(2.4)

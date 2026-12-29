@@ -128,3 +128,17 @@ export function placeAt(x: number, z: number): string | null {
   const here = NAMED.filter(([, a, b]) => x >= a && x <= b).sort((p, q) => Math.abs(PLACES[p[0]].z - z) - Math.abs(PLACES[q[0]].z - z))[0]
   return here && (here[0] !== 'shed' || z < 12) ? here[3] : null
 }
+
+/** Out in the open between the buildings, where you could use some directions. */
+export const onStreet = (z: number) => z > TOWN.near && z < TOWN.far
+
+/** Which way to turn, in degrees to the right, and how far it is. Null once you are there. */
+export function wayTo(me: P2, yaw: number, to: P2): { turn: number; metres: number } | null {
+  const dx = to.x - me.x
+  const dz = to.z - me.z
+  const metres = Math.hypot(dx, dz)
+  if (metres < 5) return null
+  const left = Math.atan2(-dx, -dz) - yaw
+  // Rounded, so the screen is not redrawn for every twitch. `+ 0` turns -0 into 0.
+  return { turn: Math.round((Math.atan2(Math.sin(-left), Math.cos(-left)) * 36) / Math.PI) * 5 + 0, metres: Math.round(metres) }
+}

@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest'
 import { notesFor } from '../../src/content/notes'
 import { Game, newGame } from '../../src/rules/game'
-import { dueNote, objective } from '../../src/rules/objective'
-import type { Thread } from '../../src/rules/types'
-import { post, shed } from './helpers'
+import { DRIVEWAYS, FRONT_DOOR, PLACES } from '../../src/content/places'
+import { dueNote, goal, objective } from '../../src/rules/objective'
+import type { Order, Purchase, Thread } from '../../src/rules/types'
+import { bare, give, post, shed } from './helpers'
 
 it('always names the next step to a first sale, then the apartment', () => {
   const s = newGame(1); const g = new Game(s)
@@ -21,7 +22,7 @@ it('always names the next step to a first sale, then the apartment', () => {
   s.now = 910; expect(objective(s)).toBe('G is late. Wait at the gas station'); s.meetups[0]!.state = 'waiting'; expect(objective(s)).toBe('G is waiting at the gas station'); s.now = 480
   s.meetups[0]!.state = 'missed'; t.state = 'dead'; expect(objective(s)).toBe('Your ad is up. Check the curb while you wait')
   s.items = s.items.filter(i => i.where.at !== 'curb'); expect(objective(s)).toBe('Your ad is up. Wait for a reply')
-  s.flags.firstSale = true; expect(objective(s)).toBe('Save $3,000 for an apartment')
+  s.flags.firstSale = s.flags.sawThrift = true; expect(objective(s)).toBe('Save $3,000 for an apartment')
 })
 it('does not send you back to the curb for a chair that has gone', () => {
   const s = newGame(1); s.items = s.items.filter(i => i.typeId !== 'chair3')
@@ -55,3 +56,32 @@ it('nags harder every day you owe, and stops once you have paid', () => {
   expect(said.size).toBeGreaterThanOrEqual(4)
   s.owed = 0; s.owedSince = null; s.now += 200; const after = dueNote(s); expect(after?.text ?? '').not.toMatch(/owe/i)
 })
+
+/** After the first sale, with everything going on at once. Each test takes the top thing away. */
+const busy = () => {
+  const s = bare(); s.now = 1440 + 720; s.owed = 1500; s.owedSince = 720
+  const item = give(s, 'lamp', shed)
+  s.listings.push({ id: 'l', itemId: item.id, photo: null, photoScore: 0, tone: 'honest', title: 'L', price: 2000, postedAt: 0, status: 'agreed', ships: false })
+  for (const n of ['1', '2']) s.threads.push({ id: `t${n}`, listingId: 'l', offer: 1500, agreed: 1500, slots: [], state: 'booked', unread: false, pending: null, trade: null, messages: [], buyer: { id: `b${n}`, name: `G${n}`, kind: 'ordinary', max: 2000, patience: 2, look: 1 } })
+  const m = { price: 1500, finalOffer: null, warned: false, line: '', comes: true, extra: 0, heard: 0 }
+  s.meetups.push({ ...m, id: 'm1', threadId: 't1', at: s.now - 5, state: 'waiting', place: 'shed' }, { ...m, id: 'm2', threadId: 't2', at: s.now + 120, state: 'booked', place: 'gas' })
+  s.orders.push({ id: 'o', listingId: 'l', itemId: item.id, typeId: 'lamp', buyer: 'Winnie', price: 2000, postage: 1400, lie: 0, shipBy: s.now + 300, payAt: null, refundAt: null, state: 'ordered' } as Order)
+  s.purchases.push({ id: 'p', key: 'k', typeId: 'tv', title: 'TV', seller: 'Devon', driveway: 2, state: 'agreed', offer: 3000, until: s.now + 200, messages: [] } as unknown as Purchase)
+  return s
+}
+it('after the first sale, puts what cannot wait first, and says where it is', () => {
+  const s = busy()
+  expect(goal(s)).toMatchObject({ text: 'G1 is waiting at your shed', at: PLACES.shed })
+  s.meetups[0]!.state = 'missed'; expect(goal(s)).toMatchObject({ text: 'Meet G2 at the gas station, 2:00 PM', at: PLACES.gas })
+  s.meetups[1]!.at = s.now + 400; expect(goal(s)).toMatchObject({ text: 'Post the goose lamp to Winnie by 5:00 PM', at: PLACES.post })
+  s.orders[0]!.shipBy = s.now + 2800; expect(goal(s)).toMatchObject({ text: 'Pick up the TV from Devon by 3:20 PM', at: DRIVEWAYS[2] })
+  s.purchases[0]!.until = s.now + 1440; expect(goal(s)).toMatchObject({ text: 'See what the thrift store has', at: PLACES.thrift })
+  s.flags.sawThrift = true; expect(goal(s).text).toBe('Pay your parents $15'); expect(goal(s).at).toEqual(FRONT_DOOR)
+  s.owed = 0; s.owedSince = null; expect(goal(s)).toEqual({ text: 'Save $3,000 for an apartment', at: null })
+  s.cash = 300_000; expect(goal(s)).toMatchObject({ text: 'You have $3,000. Tell the landlord', at: PLACES.apartment })
+})
+it('does not send you to a shop that has shut, or to the house with empty pockets', () => {
+  const s = busy(); s.meetups = []; s.purchases = []; s.cash = 0; s.now = 1440 + 1210; s.orders[0]!.shipBy = s.now + 60
+  expect(goal(s).text).toBe('Save $3,000 for an apartment')
+})
+it('points at the free chair on the first day', () => { expect(goal(newGame(1)).at).toEqual({ x: 1.6, z: 13 }) })

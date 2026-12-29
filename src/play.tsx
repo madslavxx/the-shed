@@ -13,7 +13,7 @@ import { clockOf } from './rules/clock'
 import { Game, newGame } from './rules/game'
 import { powerOff } from './rules/debt'
 import { dealOf } from './rules/meetups'
-import { dueNote, objective } from './rules/objective'
+import { dueNote, goal } from './rules/objective'
 import type { Action, Item } from './rules/types'
 import { nextPopup } from './rules/worth'
 import { createBuyerNews } from './ui/buyerNews'
@@ -41,6 +41,7 @@ import { EYE, type PlayerState, stepPlayer, turnPlayer } from './world/player'
 import { createComicRenderer } from './world/renderer'
 import { createBike } from './world/riding'
 import { createTown } from './world/town'
+import { onStreet, placeAt, shopById, wayTo } from './world/townMap'
 import { createYard, radiusOf } from './world/yard'
 
 const FOV = 68
@@ -77,6 +78,11 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   let me: PlayerState = { ...SPAWN }
   let walked = 0
   let busy = false
+  /** Where you are, so its name comes up once when you get there. */
+  let place: string | null = 'Home'
+  let arrived = ''
+  let arrivedFor = 0
+  let purse = 0
 
   // ---- Boxes in front of the world
   const show = (v: VNode | null) => render(v, layer)
@@ -177,11 +183,16 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     take: () => { tryTo({ type: 'unstrap' }) },
   })
   game.on(e => {
+    // Money moved: a purchase, a parcel, a debt. Worth keeping straight away.
+    if (e.type === 'loaded') purse = game.state.cash
+    else if (e.type === 'changed' && purse !== game.state.cash) { purse = game.state.cash; save() }
     if (e.type === 'loaded') {
       if (held) { camera.remove(held.model); held.model.geometry.dispose(); held = null }
       pocketPick = null
       photos.clear()
       wakeAt()
+      place = 'Home'
+      arrived = ''
     }
     if (e.type === 'itemMoved' || e.type === 'sold' || e.type === 'loaded') showHeld()
     if (e.type === 'sold' || e.type === 'dayStarted') save()
@@ -460,11 +471,20 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     yard.update(camera.position)
     town.update(camera.position)
 
+    if (mode === 'walk') {
+      const here = placeAt(me.x, me.z)
+      if (here !== place) { place = here; if (here) { arrived = here; arrivedFor = 2.6 } }
+      const thrift = shopById('thrift')
+      if (!s.flags.sawThrift && me.z > thrift.front + 0.4 && Math.abs(me.x - thrift.x) < thrift.w / 2) game.dispatch({ type: 'flag', name: 'sawThrift' })
+      if (arrived && (arrivedFor -= dt) <= 0) arrived = ''
+    }
+    const next = goal(s)
+    const way = mode === 'walk' && next.at && onStreet(me.z) ? wayTo(me, me.yaw, next.at) : null
     const clock = clockOf(s.now)
     const pockets = s.items.filter(i => i.where.at === 'pockets').length
     const targetIsItem = !!target && s.items.some(i => i.id === target!.id)
     hud.set({
-      objective: objective(s),
+      objective: next.text, turn: way ? way.turn : null, metres: way ? way.metres : 0, arrived,
       show: mode === 'walk' || mode === 'talk' || mode === 'phone', cash: s.cash, time: `${clock.weekday.slice(0, 3)} ${clock.label}`, dot: mode === 'walk',
       prompt: mode !== 'walk' || busy ? '' : bike.riding ? '[E] Get off' : target && !(item && targetIsItem) ? target.prompt : item ? `[E] Put down ${itemType(item.typeId).name}` : '',
       pockets: pockets ? `Pockets ${pockets}/${T.POCKETS}  [Q] take out` : '',
