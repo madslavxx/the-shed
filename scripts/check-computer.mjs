@@ -1,0 +1,23 @@
+// Sits at the computer and photographs its screens. Usage: node scripts/check-computer.mjs <folder>
+import { chromium } from '@playwright/test'
+const dir = process.argv[2]
+const b = await chromium.launch({ headless: true, channel: 'chrome' })
+const p = await b.newPage({ viewport: { width: 1280, height: 720 } })
+p.setDefaultTimeout(6000)
+p.on('pageerror', e => console.log('ERROR', e.message)); p.on('console', m => { if (m.type() === 'error') console.log(m.text()) })
+const shot = n => p.screenshot({ path: `${dir}/${n}.png` })
+await p.goto('http://127.0.0.1:5199/')
+await p.click('text=Play')
+await p.evaluate(() => { const s = __shed, g = s.game; const c = g.state.items.find(i => i.typeId === 'chair3'); g.dispatch({ type: 'pickUp', itemId: c.id }); s.place({ x: 0, z: 6, yaw: 0, pitch: -0.5 }) })
+await p.waitForTimeout(150); await p.keyboard.press('KeyE'); await p.waitForTimeout(100); await p.keyboard.press('KeyF'); await p.waitForTimeout(100)
+await p.mouse.click(640, 360); await p.waitForTimeout(200); await p.keyboard.press('KeyF')
+await p.evaluate(() => __shed.place({ x: 0.9, z: -0.8, yaw: 0, pitch: -0.3 })); await p.waitForTimeout(200)
+await p.keyboard.press('KeyE'); await p.waitForSelector('.monitor.on'); await p.waitForTimeout(400)
+await shot('desk'); await p.click('.icons button'); await p.waitForTimeout(700); await shot('browse')
+await p.click('.jj .ad >> nth=3'); await p.waitForTimeout(100); await shot('ad')
+await p.click('text=Post an ad'); await p.fill('.jj [name=price]', '20'); await shot('post')
+await p.click('text=/^Post ad$/'); await p.evaluate(() => __shed.game.advance(65)); await p.waitForTimeout(150); await shot('mine')
+await p.click('.notice .go'); await p.waitForTimeout(150); await p.click('.jj >> text=Hold firm'); await p.evaluate(() => __shed.game.advance(2)); await p.waitForTimeout(100); await shot('chat')
+await p.click('text=HustleOS'); await shot('menu'); await p.click('text=Shut down'); await p.waitForTimeout(700)
+console.log('mode', await p.evaluate(() => __shed.input.mode))
+await b.close()

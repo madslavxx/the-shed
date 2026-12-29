@@ -1,5 +1,5 @@
 .os { position: absolute; inset: 0; display: flex; flex-direction: column; font: 700 15px/1.35 var(--body); color: #000; background: radial-gradient(circle, #ff7fae 27%, transparent 29%) 0 0/16px 16px, #ff5b96; user-select: none; }
-.os button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+:where(.os) :where(button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
 .os .menubar { flex: none; height: 31px; background: #fff; border-bottom: 3px solid #000; display: flex; align-items: stretch; padding: 0 8px; z-index: 3; }
 .os .menu { position: relative; display: flex; }
 .os .menu > button { padding: 0 11px; }

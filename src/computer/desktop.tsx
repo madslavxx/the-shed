@@ -179,7 +179,16 @@ export function createDesktop(root: HTMLElement, apps: AppDefinition[], game: Ga
       </div>
     )
   }
-  function draw() { render(<Desktop />, root) }
+  let drawing = false
+  let again = false
+  /** Apps may ask for a redraw while being drawn. That one waits its turn, or they would be opened twice. */
+  function draw() {
+    if (drawing) { again = true; return }
+    drawing = true
+    try {
+      do { again = false; render(<Desktop />, root) } while (again)
+    } finally { drawing = false }
+  }
 
   game.on(() => { draw() })
   // A smaller window must not leave anything out of reach.

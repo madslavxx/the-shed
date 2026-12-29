@@ -31,3 +31,11 @@ it('keeps random whole numbers inside both ends', () => {
   const seen = new Set(Array.from({ length: 500 }, () => r.int(1, 3)))
   expect([...seen].sort()).toEqual([1, 2, 3])
 })
+
+it('says when an action changed something, and not when it was refused', () => {
+  const g = new Game(newGame(1))
+  const seen: string[] = []
+  g.on(e => seen.push(e.type))
+  g.dispatch({ type: 'sleep' }); expect(seen).toEqual([])
+  g.dispatch({ type: 'flag', name: 'x' }); expect(seen).toEqual(['changed'])
+})

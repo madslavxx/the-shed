@@ -34,6 +34,13 @@ it('keeps window contents alive while minimised and while other windows come and
   expect($('.in-a')).toBe(field)
   expect(field.value).toBe('half a thought')
 })
+it('mounts an app once even if it sets its title while opening', () => {
+  let mounts = 0
+  const { os } = start([app('a', { mount: (_, ctx) => { if (++mounts < 5) ctx.os.setTitle('A better title'); return () => {} } })])
+  os.open('a')
+  expect(mounts).toBe(1)
+  expect($('.bar')!.textContent).toContain('A better title')
+})
 it('hides locked apps until unlocked() turns true', () => {
   const { game } = start([app('a'), app('late', { unlocked: s => !!s.flags.ready })])
   expect(root.querySelectorAll('.icons button')).toHaveLength(1)

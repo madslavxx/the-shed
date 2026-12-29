@@ -38,6 +38,12 @@ export class Game {
   }
 
   dispatch(a: Action): Result {
+    const result = this.act(a)
+    if (result.ok) this.ctx.emit({ type: 'changed' })
+    return result
+  }
+
+  private act(a: Action): Result {
     switch (a.type) {
       case 'sleep': return this.sleep(a.force ?? false)
       case 'pickUp': return pickUp(this.ctx, a)

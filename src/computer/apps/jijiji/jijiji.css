@@ -1,0 +1,52 @@
+.jj { height: 100%; display: flex; flex-direction: column; font-size: 15px; background: #fff; }
+.jj button, .jj input, .jj select { border: 2.5px solid #000; background: #fff; padding: 5px 13px; box-sizing: border-box; }
+.jj button:hover:not(:disabled) { background: #fff6c2; }
+.jj .go { background: var(--yellow); } .jj .go:hover:not(:disabled) { background: #fff08a; } .jj button:disabled { opacity: .5; cursor: default; }
+.jj .link { border: 0; padding: 0; text-decoration: underline; background: none; }
+.jj .top { flex: none; display: flex; gap: 9px; align-items: center; padding: 9px 14px; border-bottom: 3px solid #000; background: #f4ecff; }
+.jj .top .logo { border: 0; background: none; padding: 0 6px 0 0; font: 700 29px/1 var(--body); letter-spacing: -1px; }
+.jj .top input { flex: 1; min-width: 60px; border-radius: 20px; }
+.jj .tab { border-color: transparent; background: none; padding: 5px 8px; white-space: nowrap; } .jj .tab.on { border-color: #000; background: #fff; }
+.jj em { font-style: normal; } .jj .tab em { margin-left: 6px; padding: 0 6px; border: 2px solid #000; border-radius: 10px; background: var(--red); color: #fff; font-size: 12px; }
+.jj .body { flex: 1; min-height: 0; overflow: auto; }
+.jj .empty { padding: 40px 30px; text-align: center; font-size: 17px; max-width: 460px; margin: 0 auto; }
+.jj .problem { margin: 0; padding: 6px 11px; background: #ffd1d6; border: 2.5px solid #000; }
+.jj .tip { margin: 0; color: #443a52; }
+.jj h2 { font-size: 21px; margin: 0 0 12px; }
+
+.jj .browse { display: flex; height: 100%; }
+.jj .cats { flex: none; width: 126px; overflow: auto; border-right: 3px solid #000; padding: 8px 0; box-sizing: border-box; }
+.jj .cats button { display: block; width: 100%; border: 0; padding: 5px 14px; } .jj .cats .on { background: var(--yellow); }
+.jj .grid { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; padding: 14px; align-content: start; }
+.jj .grid .ad { border: 0; padding: 0; display: grid; align-content: start; }
+.jj .grid .ad:hover { background: none; } .jj .grid .ad:hover .pic { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 #000; }
+.jj .grid strong { font-size: 18px; margin-top: 4px; } .jj .grid small { color: #5b5068; }
+.jj .pic { aspect-ratio: 4/3; border: 2.5px solid #000; background: #d3ecd6; display: grid; place-items: center; overflow: hidden; font-size: 46px; box-sizing: border-box; }
+.jj .ad:nth-child(4n+1) .pic { background: #e9d9c4; } .jj .ad:nth-child(4n+2) .pic { background: #cfe0f2; } .jj .ad:nth-child(4n+3) .pic { background: #f6d3d3; }
+.jj .pic img { width: 100%; height: 100%; object-fit: cover; display: block; } .jj .pic span:only-child { text-align: center; }
+
+.jj .page { padding: 16px 20px 24px; } .jj .page > .link { margin-bottom: 12px; }
+.jj .split { display: grid; grid-template-columns: minmax(200px, 5fr) 6fr; gap: 22px; }
+.jj .split .pic { font-size: 90px; } .jj .post .pic { font-size: 17px; margin-bottom: 8px; background: #eee6f7; }
+.jj .price { font-size: 30px; } .jj .page p { max-width: 60ch; }
+.jj .seller { display: flex; gap: 11px; align-items: center; margin: 16px 0; } .jj .seller > b { width: 42px; height: 42px; display: grid; place-items: center; border: 2.5px solid #000; border-radius: 50%; background: var(--pink); font-size: 20px; }
+.jj .stars b { position: relative; display: inline-block; width: auto; height: auto; border: 0; background: none; font-size: inherit; }
+.jj .stars { display: inline-block; white-space: nowrap; font-size: 16px; font-weight: 700; } .jj .stars i { position: absolute; left: 0; top: 0; overflow: hidden; color: #ff9a1f; font-style: normal; } .jj .stars u { color: #d9d3ee; text-decoration: none; } .jj .stars em { margin-left: 6px; font-size: 14px; } .jj .stars.none { color: #5b5068; font-size: 14px; }
+.jj .post .split { grid-template-columns: 5fr 8fr; }
+.jj .fields { display: grid; gap: 10px; } .jj .fields .row { display: grid; grid-template-columns: 1fr auto; gap: 14px; } .jj .fields label { display: grid; gap: 3px; } .jj fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; } .jj legend { padding: 0 0 3px; }
+.jj .fields .tone { display: flex; gap: 9px; align-items: start; border: 2.5px solid #cbbfdc; padding: 6px 10px; cursor: pointer; font-weight: 400; } .jj .tone.on { border-color: #000; background: #fffbe0; } .jj .tone input { margin: 4px 0 0; accent-color: #000; padding: 0; }
+.jj .fields .price { font-size: inherit; } .jj .price span, .jj .money { display: flex; align-items: center; gap: 6px; font-size: 20px; } .jj .price input { width: 110px; font-size: 15px; } .jj .post .split > div:first-child { display: grid; gap: 10px; align-content: start; } .jj .post .go { justify-self: start; font-size: 18px; box-shadow: 3px 3px 0 #000; }
+
+.jj .messages { display: flex; height: 100%; }
+.jj .messages nav { flex: none; width: 228px; overflow: auto; border-right: 3px solid #000; box-sizing: border-box; }
+.jj .messages nav button { display: block; width: 100%; border: 0; border-bottom: 2px solid #000; padding: 8px 12px; font-weight: 400; } .jj .messages nav .on { background: #f4ecff; } .jj .messages nav .dead { color: #6d6478; }
+.jj .messages nav span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .jj .messages nav .unread { font-weight: 700; background: #fffbe0; } .jj .messages nav .unread b::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--red); }
+.jj .messages > .empty { flex: 1; }
+.jj .chat { flex: 1; min-width: 0; display: flex; flex-direction: column; } .jj .chat header { display: flex; gap: 11px; align-items: center; padding: 8px 14px; border-bottom: 3px solid #000; } .jj .chat header .pic { width: 58px; font-size: 10px; flex: none; }
+.jj .log { flex: 1; min-height: 0; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 9px; background: #f7f3fc; }
+.jj .log p { margin: 0; max-width: 76%; border: 2.5px solid #000; border-radius: 17px; padding: 7px 13px; background: #fff; align-self: flex-start; border-bottom-left-radius: 2px; } .jj .log .me { align-self: flex-end; background: var(--cyan); border-radius: 17px 17px 2px; } .jj .log small { display: block; font-size: 11px; font-weight: 400; }
+.jj .typing i { font-style: normal; animation: blink 1s infinite; } .jj .typing i:nth-child(2) { animation-delay: .2s; } .jj .typing i:nth-child(3) { animation-delay: .4s; } @keyframes blink { 50% { opacity: .1; } }
+.jj .chat footer { border-top: 3px solid #000; padding: 10px 14px; display: grid; gap: 8px; } .jj .replies { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; } .jj .money input { width: 110px; }
+
+.jj ul { list-style: none; margin: 0 0 26px; padding: 0; } .jj .mine li { display: flex; gap: 14px; align-items: center; padding: 9px 0; border-bottom: 2px solid #000; } .jj .mine .pic { width: 84px; font-size: 12px; flex: none; } .jj .mine .sold .pic { font-size: 30px; } .jj .mine li > div:nth-child(2) { flex: 1; } .jj .mine .removed { opacity: .6; }
+.jj .reviews li { display: flex; gap: 14px; padding: 5px 0; }

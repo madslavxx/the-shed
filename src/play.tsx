@@ -18,6 +18,7 @@ import { createInput } from './world/input'
 import { pickTarget, type Target } from './world/interact'
 import { findSpot, inShed, SPAWN } from './world/layout'
 import { buildItem } from './world/models/items'
+import { createItemPictures } from './world/itemPictures'
 import { createPhotos, PHOTO_FOV } from './world/photo'
 import { lightAt } from './world/daylight'
 import { EYE, type PlayerState, stepPlayer, turnPlayer } from './world/player'
@@ -180,12 +181,13 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   const screen = createComputerScreen(ui)
   const glass = Object.assign(document.createElement('div'), { className: 'glass-root' })
   const move = createCameraMove(camera)
-  const desktop = createDesktop(glass, createApps(), game, {
+  const desktop = createDesktop(glass, createApps({ lastPhoto: photos.lastPhoto, pictureOf: createItemPictures(comic) }), game, {
     shutDown: () => { void standUp() },
     away: n => hud.toast(`The computer went ding. ${n.title}`, 6),
   })
   const seat = { at: new Vector3(), look: new Quaternion() }
   let sitting = false
+  let settled = false
   const sitDown = async () => {
     if (sitting || busy) return
     sitting = true
@@ -196,9 +198,11 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     await move.to(front.clone().add(new Vector3(0, 0, 0.5)), front)
     await screen.open(glass)
     desktop.setVisible(true)
+    settled = true
   }
   const standUp = async () => {
-    if (!sitting || move.active || input.mode !== 'computer') return
+    if (!settled || move.active || input.mode !== 'computer') return
+    settled = false
     desktop.setVisible(false)
     void screen.close()
     await move.to(seat.at, seat.look, 0.35)

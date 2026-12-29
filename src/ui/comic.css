@@ -3,7 +3,7 @@
   --body: 'Comic Neue', 'Trebuchet MS', sans-serif; --shout: 'Bangers', 'Comic Neue', sans-serif;
 }
 #ui { position: fixed; inset: 0; pointer-events: none; font: 700 17px/1.35 var(--body); color: #000; user-select: none; }
-#ui button, #ui input, #ui textarea, #ui select { font: inherit; color: inherit; }
+:where(#ui) :where(button, input, textarea, select) { font: inherit; color: inherit; }
 #ui .label { background: var(--yellow); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 4px 13px; }
 #ui .btn { pointer-events: auto; cursor: pointer; background: var(--yellow); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 8px 20px; font-size: 20px; }
 #ui .btn:hover { background: #fff08a; }

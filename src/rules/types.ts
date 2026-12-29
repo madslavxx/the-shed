@@ -111,6 +111,8 @@ export type Action =
 
 export type GameEvent =
   | { type: 'minutePassed' }
+  /** An action went through. Comes after anything more specific. */
+  | { type: 'changed' }
   | { type: 'dayStarted'; day: number; passedOut: boolean }
   | { type: 'itemMoved'; itemId: string }
   | { type: 'threadOpened'; threadId: string }
