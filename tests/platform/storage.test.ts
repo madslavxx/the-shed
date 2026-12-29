@@ -15,7 +15,7 @@ const memory = (start: Record<string, string> = {}) => {
 }
 const withPhoto = () => {
   const s = newGame(1)
-  s.listings.push({ id: 'l', itemId: s.items[0]!.id, photo: 'data:big', photoScore: 1, tone: 'honest', title: 'x', price: 100, postedAt: 480, status: 'live', ships: false })
+  s.listings.push({ id: 'l', itemId: s.items[0]!.id, photo: 'data:big', photoScore: 1, tone: 'honest', title: 'x', price: 100, postedAt: 480, status: 'live', ships: false, again: false })
   return s
 }
 
@@ -83,6 +83,6 @@ it('keeps a spare of a save from an older version', () => {
   const m = memory(); const store = createStorage(m)
   const old = readFileSync('tests/fixtures/save-v1-booked.json', 'utf8')
   m.data.set('the-shed/save', old)
-  expect(store.load()!.version).toBe(2)
+  expect(store.load()!.version).toBe(3)
   expect(m.data.get('the-shed/save-v1')).toBe(old)
 })
