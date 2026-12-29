@@ -1,5 +1,6 @@
 import { type Mesh, type Scene, Vector3 } from 'three'
 import { itemType } from '../content/itemTypes'
+import { type P2, PLACES as TOWN } from '../content/places'
 import type { Game } from '../rules/game'
 import { dealOf } from '../rules/meetups'
 import { Rng } from '../rules/rng'
@@ -23,12 +24,13 @@ export function lookFrom(seed: number): PersonLook {
   }
 }
 
-interface P2 { x: number; z: number }
-/** Along the road, through the gap in the fence, and up the yard. */
-const FAR: P2 = { x: 11, z: 14.8 }
-const GATE: P2 = { x: 0.4, z: 13.4 }
-/** Side by side, for when two turn up at once. */
-const PLACES: P2[] = [MEET, { x: MEET.x - 1.2, z: MEET.z + 0.5 }, { x: MEET.x + 1.2, z: MEET.z + 0.6 }, { x: MEET.x, z: MEET.z + 1.6 }]
+/** Where they come from, what they walk through, and where they stand: side by side, for when several turn up at once. */
+interface Way { from: P2; gate: P2; places: P2[] }
+const spots = (x: number, z: number): P2[] => [{ x, z }, { x: x - 1.2, z: z + 0.5 }, { x: x + 1.2, z: z + 0.6 }, { x, z: z + 1.6 }]
+const WAYS: Record<'shed' | 'gas', Way> = {
+  shed: { from: { x: 11, z: 14.8 }, gate: { x: 0.4, z: 13.4 }, places: spots(MEET.x, MEET.z) },
+  gas: { from: { x: TOWN.gas.x + 13, z: 15 }, gate: { x: TOWN.gas.x + 2, z: 12.8 }, places: spots(TOWN.gas.x, TOWN.gas.z) },
+}
 const WALK = 1.7
 const STORM = 2.9
 /** They stop this far from you rather than walk through you. */
@@ -38,6 +40,7 @@ interface Walker {
   meetupId: string
   person: Person
   itemType: string | null
+  way: Way
   place: number
   route: P2[]
   speed: number
@@ -49,7 +52,7 @@ interface Walker {
   carried: Mesh | null
 }
 
-const turnTo = (p: Person, dx: number, dz: number, dt: number) => {
+export const turnTo = (p: Person, dx: number, dz: number, dt: number) => {
   const want = Math.atan2(dx, dz)
   const gap = Math.atan2(Math.sin(want - p.rotation.y), Math.cos(want - p.rotation.y))
   p.rotation.y += gap * Math.min(1, dt * 7)
@@ -63,15 +66,16 @@ export function createBuyers(scene: Scene, game: Game, uses: { talk(meetupId: st
     if (walkers.has(meetupId)) return
     const d = dealOf(game.state, meetupId)
     if (!d) return
-    const taken = new Set([...walkers.values()].filter(w => !w.leaving).map(w => w.place))
-    const place = Math.max(0, PLACES.findIndex((_, i) => !taken.has(i)))
+    const way = WAYS[d.m.place]
+    const taken = new Set([...walkers.values()].filter(w => !w.leaving && w.way === way).map(w => w.place))
+    const place = Math.max(0, way.places.findIndex((_, i) => !taken.has(i)))
     const person = buildPerson(lookFrom(d.t.buyer.look))
-    const at = arrived ? PLACES[place]! : FAR
+    const at = arrived ? way.places[place]! : way.from
     person.position.set(at.x, 0, at.z)
     person.rotation.y = arrived ? Math.PI : -Math.PI / 2
     scene.add(person)
     walkers.set(meetupId, {
-      meetupId, person, itemType: d.item?.typeId ?? null, place, route: arrived ? [] : [GATE, PLACES[place]!],
+      meetupId, person, itemType: d.item?.typeId ?? null, way, place, route: arrived ? [] : [way.gate, way.places[place]!],
       speed: WALK, walked: 0, leaving: false, wave: 0, inspect: 0, carried: null,
     })
   }
@@ -85,7 +89,8 @@ export function createBuyers(scene: Scene, game: Game, uses: { talk(meetupId: st
     if (!w || w.leaving) return
     w.leaving = true
     // Someone who never got past the gate just turns round.
-    w.route = w.person.position.z > GATE.z - 0.5 ? [FAR] : [GATE, FAR]
+    const { from, gate } = w.way
+    w.route = w.person.position.z > gate.z - 0.5 ? [from] : [gate, from]
     w.speed = mood === 'angry' ? STORM : WALK
     w.wave = mood === 'happy' ? 1.6 : 0
     if (mood === 'happy' && w.itemType) {

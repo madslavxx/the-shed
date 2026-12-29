@@ -1,5 +1,5 @@
 import { OUT_OF_TOWN } from '../content/buyers'
-import { itemType } from '../content/itemTypes'
+import { itemType, nameOf } from '../content/itemTypes'
 import { MEET } from '../content/meetupLines'
 import { T } from '../content/tuning'
 import { withYou } from './bike'
@@ -25,7 +25,7 @@ export const postageFor = (typeId: string): Cents | null => {
 }
 
 const review = ({ s, rng }: Ctx, o: Order, stars: Review['stars'], lines: readonly string[]) => {
-  s.reviews.push({ stars, text: fill(rng.pick(lines), { item: itemType(o.typeId).name.toLowerCase() }), at: s.now })
+  s.reviews.push({ stars, text: fill(rng.pick(lines), { item: nameOf(o.typeId) }), at: s.now })
 }
 
 function newOrders(ctx: Ctx): void {

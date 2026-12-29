@@ -1,5 +1,5 @@
 import { render } from 'preact'
-import { itemType } from '../content/itemTypes'
+import { itemType, nameOf } from '../content/itemTypes'
 import type { Game } from '../rules/game'
 import { canListen, dealOf } from '../rules/meetups'
 import { money } from '../rules/money'
@@ -46,7 +46,7 @@ export function createConversation(root: HTMLElement, game: Game, on: { ended():
       else present(meetupId)
     }
     if (m.finalOffer === null) show(buyer.name, m.line, [
-      [d.t.trade ? `Swap for the ${itemType(d.t.trade.typeId).name.toLowerCase()}` : `Take the ${money(m.price)}`, answer('accept')],
+      [d.t.trade ? `Swap for the ${nameOf(d.t.trade.typeId)}` : `Take the ${money(m.price)}`, answer('accept')],
       ...(canListen(d) ? [['“Go on...”', answer('listen')] as [string, () => void]] : []),
       ['Keep it. Call it off', answer('refuse')],
     ])
@@ -58,7 +58,7 @@ export function createConversation(root: HTMLElement, game: Game, on: { ended():
   }
 
   const key = (e: KeyboardEvent) => {
-    if (e.repeat || !options.length) return
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || !options.length) return
     options[Number(e.key) - 1]?.pick()
   }
   window.addEventListener('keydown', key)
@@ -73,6 +73,10 @@ export function createConversation(root: HTMLElement, game: Game, on: { ended():
       }
       present(meetupId)
       return true
+    },
+    /** For everyone who is not a buyer. An answer that says nothing new ends the conversation. */
+    say(name: string, line: string, list: [label: string, act: () => void][]): void {
+      show(name, line, list.map(([label, act]) => [label, () => { const mine = options; act(); if (options === mine) end() }]))
     },
     dispose() { window.removeEventListener('keydown', key); stop(); close(); el.remove() },
   }

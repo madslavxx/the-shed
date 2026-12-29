@@ -308,3 +308,6 @@ export function itemType(id: string): ItemType {
 
 /** Told to the player. What the thing is worth never is. */
 export const CONDITION_NAMES = { junk: 'junk', worn: 'worn', good: 'good', likeNew: 'like new' } as const
+
+/** How you say it in the middle of a sentence. A TV stays a TV. */
+export const nameOf = (id: string) => itemType(id).name.replace(/^[A-Z](?![A-Z])/, c => c.toLowerCase())

@@ -19,6 +19,7 @@ import { createBuyerNews } from './ui/buyerNews'
 import { showBurst } from './ui/burst'
 import { createConversation } from './ui/conversation'
 import { Dialog } from './ui/dialog'
+import { driveway, type Talk, townTalk } from './ui/townTalk'
 import { createHud } from './ui/hud'
 import { Pause } from './ui/pause'
 import { sound } from './ui/sound'
@@ -26,6 +27,7 @@ import { Title } from './ui/title'
 import { Viewfinder } from './ui/viewfinder'
 import { createBuyers } from './world/buyers'
 import { createCameraMove } from './world/cameraMove'
+import { createFolk } from './world/folk'
 import { createInput } from './world/input'
 import { pickTarget, type Target } from './world/interact'
 import { findSpot, inShed, SPAWN } from './world/layout'
@@ -156,7 +158,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   })
   const town = createTown(scene, game, {
     buy: index => { const r = game.dispatch({ type: 'buyThrift', index }); if (!r.ok) hud.toast(r.reason); else sound.kaching() },
-    inspect: id => { const r = game.dispatch({ type: 'collect', purchaseId: id }); if (!r.ok) hud.toast(r.reason) },
+    inspect: id => { const t = driveway(game, id); if (t) chat('In the driveway', t) },
   })
   const getOn = () => {
     if (game.state.items.some(i => i.where.at === 'hands')) { hud.toast('Your hands are full. Strap it on or put it down.'); return }
@@ -198,14 +200,33 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     if (!conversation.open(id)) return
     mumble(id)
     input.setMode('talk')
-    // Look them in the eye, and still be looking there afterwards.
-    face.copy(buyers.face(id) ?? camera.position)
+    lookAt(buyers.face(id))
+  }
+  /** Look them in the eye, and still be looking there afterwards. */
+  const lookAt = (eyes: Vector3 | null) => {
+    if (!eyes) return
+    face.copy(eyes)
     const dx = face.x - me.x
     const dz = face.z - me.z
     if (Math.hypot(dx, dz) < 0.1) return
     me = { ...me, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(face.y - EYE, Math.hypot(dx, dz)) }
     void move.to(camera.position, face, 0.3)
   }
+  // ---- Everyone else in town
+  let talkingTo: string | null = null
+  const chat = (name: string, t: Talk) => {
+    input.setMode('talk')
+    conversation.say(name, t.line, t.options.map(([label, act]): [string, () => void] => [label, () => { const next = act(); if (next) chat(name, next) }]))
+  }
+  const folk = createFolk(scene, game, {
+    talk: f => {
+      talkingTo = f.id
+      const t = townTalk(game, f.who, heldItem()?.id, 0, f.id)
+      sound.mumble(f.look, t.line)
+      chat(f.name, t)
+      lookAt(folk.face(f.id))
+    },
+  })
   /** After loading: back into the conversation you were having, if any. */
   const resume = () => {
     const talking = game.state.meetups.find(m => m.state === 'talking')
@@ -341,7 +362,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
 
   // ---- Keys
   let target: Target | null = null
-  const targetsNow = () => [...yard.targets(), ...town.targets(), ...bike.targets(), ...buyers.targets()]
+  const targetsNow = () => [...yard.targets(), ...town.targets(), ...bike.targets(), ...buyers.targets(), ...folk.targets()]
   const frozen = () => busy || input.mode !== 'walk'
   input.onPress('KeyE', () => {
     if (frozen()) return
@@ -395,7 +416,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
         const bulky = !!item && itemType(item.typeId).size === 'bulky'
         const move = input.move()
         const before = me
-        const walls = [...yard.walls, ...town.walls(me), ...buyers.walls(), ...bike.walls()]
+        const walls = [...yard.walls, ...town.walls(me), ...buyers.walls(), ...folk.walls(), ...bike.walls()]
         me = turnPlayer(me, look, settings.get().mouseSpeed)
         if (bike.riding) {
           const from = bike.riding.yaw
@@ -418,7 +439,10 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
       if (note) { game.dispatch({ type: 'flag', name: note.flag }); tell(`Text from ${note.from}:`, note.text, 10) }
     }
     move.step(dt)
-    if (mode !== 'paused') buyers.update(dt, camera.position, mode === 'talk')
+    if (mode !== 'paused') {
+      buyers.update(dt, camera.position, mode === 'talk')
+      folk.update(dt, camera.position, { bike: bike.riding, talkingTo: mode === 'talk' ? talkingTo : null })
+    }
     target = mode === 'walk' && !busy && !bike.riding ? pickTarget(camera, targetsNow()) : null
     yard.update(camera.position)
     town.update(camera.position)
@@ -451,7 +475,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     onPlay={() => begin(fresh())} onContinue={() => { if (saved) begin(saved) }} />)
 
   return {
-    game, input, camera, yard, town, bike, comic, buyers, photos, desktop, storage,
+    game, input, camera, yard, town, bike, comic, buyers, folk, photos, desktop, storage,
     place(p: Partial<PlayerState>) { me = { ...me, ...p } },
     /** For tests: lets time pass. */
     skip(minutes: number) { game.advance(minutes) },

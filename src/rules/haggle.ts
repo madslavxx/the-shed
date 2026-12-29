@@ -1,5 +1,5 @@
 import type { Known } from '../content/buyers'
-import { itemType } from '../content/itemTypes'
+import { itemType, nameOf } from '../content/itemTypes'
 import { LINES } from '../content/lines'
 import { T } from '../content/tuning'
 import { DAY, whenLabel } from './clock'
@@ -86,7 +86,7 @@ export function reply(ctx: Ctx, a: Extract<Action, { type: 'reply' }>): Result {
   if (t.pending) return no('They are still typing.')
   if (a.move === 'accept') {
     if (listing.status !== 'live') return no('You already promised this to someone.')
-    say(s, t, t.trade ? fill(rng.pick(LINES.me.swap), { trade: itemType(t.trade.typeId).name.toLowerCase() }) : fill(rng.pick(LINES.me.accept), { offer: money(t.offer) }))
+    say(s, t, t.trade ? fill(rng.pick(LINES.me.swap), { trade: nameOf(t.trade.typeId) }) : fill(rng.pick(LINES.me.accept), { offer: money(t.offer) }))
     agree(ctx, t, listing, t.trade ? 0 : t.offer)
     return OK
   }

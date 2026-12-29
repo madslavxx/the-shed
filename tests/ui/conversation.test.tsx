@@ -77,3 +77,16 @@ it('ignores number keys when nobody is talking', async () => {
   const { game } = start(); const sent = vi.spyOn(game, 'dispatch')
   await press('1'); expect(sent).not.toHaveBeenCalled()
 })
+
+it('ignores number keys held with Ctrl, Alt or Cmd', async () => {
+  const { talk, s } = start()
+  talk.open('m'); await flush()
+  for (const mod of ['ctrlKey', 'altKey', 'metaKey']) window.dispatchEvent(new KeyboardEvent('keydown', { key: '1', [mod]: true }))
+  await flush(); expect(s.cash).toBe(4317)
+})
+it('says anything to anyone, and ends when an answer leads nowhere', async () => {
+  const { talk, ended } = start()
+  talk.say('Mom', 'Hello.', [['More', () => talk.say('Mom', 'Goodbye.', [['Bye', () => {}]])]]); await flush()
+  await press('1'); expect(root.textContent).toContain('Goodbye.'); expect(ended).not.toHaveBeenCalled()
+  await press('1'); expect(ended).toHaveBeenCalledOnce(); expect(root.textContent).toBe('')
+})

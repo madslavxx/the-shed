@@ -1,5 +1,5 @@
 import { PEOPLE } from '../content/buyers'
-import { ITEM_TYPES, itemType } from '../content/itemTypes'
+import { ITEM_TYPES, nameOf } from '../content/itemTypes'
 import { MARKET_SUFFIX } from '../content/lines'
 import { DRIVEWAYS } from '../content/places'
 import { SELL } from '../content/sellers'
@@ -52,7 +52,7 @@ export function typesToday(s: Readonly<GameState>): Set<string> {
 
 const isOpenDeal = (p: Purchase) => p.state === 'open' || p.state === 'agreed'
 const words = (s: GameState, p: Purchase, price: Cents) =>
-  ({ item: itemType(p.typeId).name.toLowerCase(), price: money(price), offer: money(price), when: whenLabel(s.now, s.now + DAY) })
+  ({ item: nameOf(p.typeId), price: money(price), offer: money(price), when: whenLabel(s.now, s.now + DAY) })
 const say = ({ s, rng }: Ctx, p: Purchase, lines: readonly string[], price: Cents) => { p.messages.push({ from: 'me', text: fill(rng.pick(lines), words(s, p, price)), at: s.now }) }
 function hear({ s, rng, emit }: Ctx, p: Purchase, lines: readonly string[], price = 0): void {
   p.messages.push({ from: 'them', text: fill(rng.pick(lines), words(s, p, price)), at: s.now })

@@ -1,4 +1,4 @@
-import { itemType } from '../content/itemTypes'
+import { itemType, nameOf } from '../content/itemTypes'
 import { MEET } from '../content/meetupLines'
 import { T } from '../content/tuning'
 import { TOWN } from '../content/townLines'
@@ -23,11 +23,11 @@ export function dealOf(s: Readonly<GameState>, meetupId: string): Deal | null {
   const listing = t && s.listings.find(x => x.id === t.listingId)
   if (!m || !t || !listing) return null
   const item = s.items.find(i => i.id === listing.itemId)
-  return { m, t, listing, item, name: item ? itemType(item.typeId).name.toLowerCase() : 'thing' }
+  return { m, t, listing, item, name: item ? nameOf(item.typeId) : 'thing' }
 }
 
 function speak(ctx: Ctx, d: Deal, lines: readonly string[], price: Cents): void {
-  d.m.line = fill(ctx.rng.pick(lines), { item: d.name, price: money(price), offer: money(price), trade: d.t.trade ? itemType(d.t.trade.typeId).name.toLowerCase() : '' })
+  d.m.line = fill(ctx.rng.pick(lines), { item: d.name, price: money(price), offer: money(price), trade: d.t.trade ? nameOf(d.t.trade.typeId) : '' })
   ctx.emit({ type: 'buyerSaid', meetupId: d.m.id, text: d.m.line })
 }
 

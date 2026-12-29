@@ -1,4 +1,4 @@
-import { ITEM_TYPES, itemType } from '../content/itemTypes'
+import { ITEM_TYPES, itemType, nameOf } from '../content/itemTypes'
 import { LINES } from '../content/lines'
 import { T } from '../content/tuning'
 import { DAY } from './clock'
@@ -99,7 +99,7 @@ function openThread(ctx: Ctx, l: Listing, item: Item, first: boolean): void {
   const lines = trade ? LINES.openTrade : buyer.kind === 'lowballer' ? LINES.openLowball : buyer.kind === 'noShow' ? LINES.openEager
     : buyer.kind === 'oversharer' ? LINES.openChatty : LINES.openOrdinary
   const opening = fill(rng.pick(lines), {
-    offer: money(offer), item: itemType(item.typeId).name.toLowerCase(), trade: trade ? itemType(trade.typeId).name.toLowerCase() : '',
+    offer: money(offer), item: nameOf(item.typeId), trade: trade ? nameOf(trade.typeId) : '',
   })
   const text = [greeting(s, buyer.name), opening].filter(Boolean).join(' ')
   const t: Thread = {
