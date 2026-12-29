@@ -1,6 +1,7 @@
 import { itemType } from '../content/itemTypes'
 import { MEET } from '../content/meetupLines'
 import { T } from '../content/tuning'
+import { takeIn } from './debt'
 import { closeListing, fill } from './listings'
 import { money, wholeDollars } from './money'
 import {
@@ -38,7 +39,7 @@ function review(ctx: Ctx, d: Deal, stars: number, lines: readonly string[]): voi
 function sell(ctx: Ctx, d: Deal, price: Cents): Result {
   const { s, rng, emit } = ctx
   if (!d.item) return no('Go and get it first.')
-  s.cash += price
+  takeIn(ctx, price)
   s.stats.sold++
   s.stats.earned += price
   s.items = s.items.filter(i => i !== d.item)

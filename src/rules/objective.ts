@@ -1,4 +1,4 @@
-import { NOTES } from '../content/notes'
+import { type Note, notesFor } from '../content/notes'
 import type { GameState } from './types'
 
 /** The one thing to do next. */
@@ -16,9 +16,7 @@ export function objective(s: Readonly<GameState>): string {
 }
 
 /** The newest text you have not had. Older ones you slept through never arrive. Set its flag once shown. */
-export function dueNote(s: Readonly<GameState>): { from: string; text: string; flag: string } | null {
-  const index = NOTES.filter(n => n.at <= s.now).length - 1
-  const note = NOTES[index]
-  const flag = `note:${index}`
-  return note && !s.flags[flag] ? { from: note.from, text: note.text, flag } : null
+export function dueNote(s: Readonly<GameState>): Note | null {
+  const newest = notesFor(s).filter(n => n.at <= s.now).reduce<Note | null>((a, b) => (a && a.at > b.at ? a : b), null)
+  return newest && !s.flags[newest.flag] ? newest : null
 }

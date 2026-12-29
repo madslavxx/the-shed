@@ -9,6 +9,9 @@ export const T = {
   MORNING_CHORES: 360,
   CONDITION_FACTOR: { junk: 0.4, worn: 0.7, good: 1, likeNew: 1.25 },
   APARTMENT: 300_000,
+  RENT_STEP: 2500,
+  UNPLUG_FROM: 1020,
+  UNPLUG_UNTIL: 1200,
 
   POCKETS: 6,
   SHED_SPACE: 8,

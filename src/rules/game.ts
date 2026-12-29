@@ -1,6 +1,7 @@
 import { BIKE_HOME } from '../content/places'
 import { T } from '../content/tuning'
 import { clockOf, DAY } from './clock'
+import { payDebt, rentMinute } from './debt'
 import { chooseSlot, readThread, reply, threadsMinute } from './haggle'
 import { firstCurb, pickUp, putDown, refreshCurb } from './items'
 import { listingsMinute, postListing, removeListing } from './listings'
@@ -69,6 +70,7 @@ export class Game {
       case 'chooseSlot': return chooseSlot(this.ctx, a)
       case 'read': return readThread(this.ctx, a)
       case 'flag': this.ctx.s.flags[a.name] = true; return OK
+      case 'payDebt': return payDebt(this.ctx, a)
       case 'talk': return talk(this.ctx, a)
       case 'answer': return answer(this.ctx, a)
     }
@@ -88,6 +90,7 @@ export class Game {
     const { s, emit } = this.ctx
     s.now++
     if (s.now % DAY === T.MORNING_CHORES) refreshCurb(this.ctx)
+    rentMinute(this.ctx)
     listingsMinute(this.ctx)
     threadsMinute(this.ctx)
     meetupsMinute(this.ctx)

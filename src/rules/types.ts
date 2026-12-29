@@ -175,6 +175,7 @@ export type Action =
   | { type: 'talk'; meetupId: string }
   | { type: 'answer'; meetupId: string; choice: 'accept' | 'refuse' | 'explain' }
   | { type: 'flag'; name: string }
+  | { type: 'payDebt'; amount: Cents }
 
 export type GameEvent =
   | { type: 'minutePassed' }
@@ -191,6 +192,8 @@ export type GameEvent =
   | { type: 'buyerArrived'; meetupId: string }
   | { type: 'buyerSaid'; meetupId: string; text: string }
   | { type: 'sold'; meetupId: string; itemId: string; price: Cents }
+  | { type: 'charged'; amount: Cents; short: Cents; why: string }
+  | { type: 'debtCleared' }
   | { type: 'meetupMissed'; meetupId: string }
   | { type: 'meetupFailed'; meetupId: string; why: 'lie' | 'price' }
 

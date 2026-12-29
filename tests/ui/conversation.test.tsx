@@ -12,7 +12,7 @@ const start = ({ drop = false, tone = 'honest' as Tone, seed = 1 } = {}) => {
   const game = new Game(s)
   game.dispatch(post(item.id, 2000, { tone })); s.listings[0]!.status = 'agreed'
   s.threads.push({ id: 't', listingId: s.listings[0]!.id, offer: 2000, agreed: 2000, slots: [], state: 'booked', unread: false, pending: null, trade: null, messages: [{ from: 'them', text: 'hi', at: 0 }], buyer: { id: 'b', name: 'Gary', kind: 'ordinary', max: 3000, patience: 2, look: 1 } })
-  s.meetups.push({ id: 'm', threadId: 't', at: s.now, price: 2000, finalOffer: drop ? 1700 : null, state: drop ? 'talking' : 'waiting', warned: true, line: drop, place: 'shed', comes: true, extra: 0, heard: 0 ? 'It is smaller in person. $17?' : '' })
+  s.meetups.push({ id: 'm', threadId: 't', at: s.now, price: 2000, finalOffer: drop ? 1700 : null, state: drop ? 'talking' : 'waiting', warned: true, line: drop ? 'It is smaller in person. $17?' : '', place: 'shed', comes: true, extra: 0, heard: 0 })
   const ended = vi.fn(); const refused = vi.fn()
   const talk = createConversation(root, game, { ended, refused })
   return { s, game, talk, ended, refused, m: s.meetups[0]! }

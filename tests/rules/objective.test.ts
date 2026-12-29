@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { NOTES } from '../../src/content/notes'
+import { notesFor } from '../../src/content/notes'
 import { Game, newGame } from '../../src/rules/game'
 import { dueNote, objective } from '../../src/rules/objective'
 import type { Thread } from '../../src/rules/types'
@@ -25,14 +25,31 @@ it('does not send you back to the curb for a chair that has gone', () => {
   const s = newGame(1); s.items = s.items.filter(i => i.typeId !== 'chair3')
   expect(objective(s)).toBe('Find something to sell at the curb')
 })
-it('has one text from home on each of the first three days, and lets you off rent on Friday', () => {
+it('has a text from home every day until the first rent, one at a time', () => {
   const s = newGame(1); const seen: string[] = []
-  for (; s.now < 4 * 1440; s.now++) { const n = dueNote(s); if (n) { s.flags[n.flag] = true; seen.push(`${Math.floor(s.now / 1440) + 1} ${n.text}`) } }
-  expect(seen).toHaveLength(3); expect(seen.map(t => t[0])).toEqual(['1', '2', '3'])
-  expect(seen[2]).toContain('Forget rent this week. Your mother feels bad.')
+  for (; s.now < 3 * 1440; s.now++) { if (s.now === 2 * 1440 + 1080) s.rentsTaken = 1; const n = dueNote(s); if (n) { s.flags[n.flag] = true; seen.push(`${Math.floor(s.now / 1440) + 1}`) } }
+  expect(new Set(seen)).toEqual(new Set(['1', '2', '3'])); expect(seen.length).toBeLessThanOrEqual(5)
 })
 it('skips old texts instead of sending them all at once', () => {
-  const s = newGame(1); s.now = 2 * 1440 + 1000
-  expect(dueNote(s)!.text).toBe(NOTES.at(-1)!.text)
-  s.flags[dueNote(s)!.flag] = true; expect(dueNote(s)).toBeNull()
+  const s = newGame(1); s.now = 1440 + 1000
+  const n = dueNote(s)!; expect(n.text).toContain('Rent is tomorrow')
+  s.flags[n.flag] = true; expect(dueNote(s)).toBeNull()
+})
+it('does not talk about rent for weeks before an old save had any', () => {
+  const s = newGame(1); s.now = 20 * 1440; s.rentsTaken = 0
+  expect(notesFor(s).filter(n => n.flag.startsWith('paid')).length).toBe(0)
+})
+it('warns you the day before rent, then says how it went', () => {
+  const s = newGame(1); s.now = 1440 + 12 * 60
+  expect(dueNote(s)!.text).toContain('$25')
+  s.now = 2 * 1440 + 18 * 60 + 30; s.rentsTaken = 1
+  expect(dueNote(s)!.text).toMatch(/received/i)
+  s.owed = 1500; s.owedSince = 2 * 1440 + 1080; expect(dueNote(s)!.text).toMatch(/fridge/i)
+})
+it('nags harder every day you owe, and stops once you have paid', () => {
+  const s = newGame(1); s.rentsTaken = 1; s.owed = 1500; s.owedSince = 2 * 1440 + 1080
+  const said = new Set<string>()
+  for (s.now = s.owedSince + 60; s.now < 8 * 1440; s.now++) { const n = dueNote(s); if (n) { s.flags[n.flag] = true; said.add(n.text) } }
+  expect(said.size).toBeGreaterThanOrEqual(4)
+  s.owed = 0; s.owedSince = null; s.now += 200; const after = dueNote(s); expect(after?.text ?? '').not.toMatch(/owe/i)
 })

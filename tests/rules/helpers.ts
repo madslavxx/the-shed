@@ -1,5 +1,7 @@
 import { Game, newGame } from '../../src/rules/game'
-import type { Action, GameState, Item, Where } from '../../src/rules/types'
+import { RENT_FIRST } from '../../src/rules/clock'
+import { Rng } from '../../src/rules/rng'
+import type { Action, Ctx, GameEvent, GameState, Item, Where } from '../../src/rules/types'
 
 export const give = (s: GameState, typeId: string, where: Where, condition: Item['condition'] = 'good') => {
   const item: Item = { id: `x${s.items.length}`, typeId, condition, paid: 0, where, since: s.now, caught: 0 }
@@ -26,3 +28,11 @@ export const mean = (seeds: number, run: (seed: number) => number) => {
   return sum / seeds
 }
 export { Game }
+
+/** What a rules module is given, with a note of everything it announced. */
+export const ctxOf = (s: GameState): Ctx & { seen: GameEvent[] } => {
+  const seen: GameEvent[] = []
+  return { s, seen, rng: new Rng(s), emit: e => { seen.push(e) }, id: prefix => `${prefix}${s.nextId++}` }
+}
+/** Runs the clock to the first Friday, 6 PM. */
+export const toFriday = (s: GameState) => { s.now = RENT_FIRST - 1; new Game(s).advance(1) }

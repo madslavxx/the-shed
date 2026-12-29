@@ -7,10 +7,10 @@ import { bare, give, shed } from './helpers'
 it('counts stock at what you paid, so free finds are worth $0', () => {
   const s = bare()
   give(s, 'bench', shed)
-  expect(netWorth(s)).toEqual({ cash: 4317, stock: 0, total: 4317 })
+  expect(netWorth(s)).toEqual({ cash: 4317, stock: 0, owed: 0, total: 4317 })
   give(s, 'lamp', { at: 'pockets' }).paid = 1500
   give(s, 'lamp', { at: 'curb', spot: 0 }).paid = 900
-  expect(netWorth(s)).toEqual({ cash: 4317, stock: 1500, total: 5817 })
+  expect(netWorth(s)).toEqual({ cash: 4317, stock: 1500, owed: 0, total: 5817 })
 })
 it('adds one graph point per day, however the night goes', () => {
   const g = new Game(newGame(1))
