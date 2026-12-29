@@ -4,7 +4,10 @@ import { BIKE_HOME, DOORSTEP } from '../../src/content/places'
 import { newGame } from '../../src/rules/game'
 import type { GameState, PackSize } from '../../src/rules/types'
 import { BED, cartonSpot, DESK, inShed, SHELF } from '../../src/world/layout'
-import { buildBox } from '../../src/world/models/bulk'
+import { itemType } from '../../src/content/itemTypes'
+import { PRODUCTS } from '../../src/content/products'
+import { buildBox, buildCarton } from '../../src/world/models/bulk'
+import { buildItem } from '../../src/world/models/items'
 import { createYard } from '../../src/world/yard'
 import { bare, Game } from '../rules/helpers'
 import { findOverlaps } from './overlaps'
@@ -62,3 +65,10 @@ it('has no flickering surfaces with four boxes outside and cartons inside', () =
   game.dispatch({ type: 'openBox', deliveryId: 'd0', ...cartonSpot([])!, yaw: 0.1 }); outside(s, 'd9'); game.dispatch({ type: 'flag', name: 'x' })
   expect(findOverlaps(scene).map(o => `${o.a} and ${o.b} at ${o.at}`)).toEqual([])
 }, 30_000)
+it('keeps the last one where you can see it, whatever its size', () => {
+  for (const p of PRODUCTS) for (const left of [1, 2, 6]) {
+    const g = buildCarton(buildItem(itemType(p.id).model), left); g.updateMatrixWorld(true)
+    const things = g.children.slice(1); expect(things).toHaveLength(left)
+    for (const m of things) { const b = new Box3().setFromObject(m); expect(b.max.y, p.id).toBeGreaterThan(0.27); expect(b.max.y, p.id).toBeLessThan(0.62); expect(Math.max(-b.min.x, b.max.x), p.id).toBeLessThan(0.36) }
+  }
+})

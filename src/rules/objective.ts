@@ -1,6 +1,6 @@
 import { type Note, notesFor } from '../content/notes'
 import { nameOf } from '../content/itemTypes'
-import { CURBS, DRIVEWAYS, FRONT_DOOR, HOME_CURBS, type P2, PLACES } from '../content/places'
+import { CURBS, DOORSTEP, DRIVEWAYS, FRONT_DOOR, HOME_CURBS, type P2, PLACES } from '../content/places'
 import { T } from '../content/tuning'
 import { DAY, whenLabel } from './clock'
 import { canRentApartment } from './debt'
@@ -35,6 +35,7 @@ function nextErrand(s: Readonly<GameState>): Goal {
   if (parcel && shops) return { text: `Post the ${nameOf(parcel.typeId)} to ${parcel.buyer} by ${whenLabel(s.now, parcel.shipBy)}`, at: PLACES.post }
   const bought = s.purchases.filter(p => p.state === 'agreed' && p.until !== null && p.until <= today).sort((a, b) => a.until! - b.until!)[0]
   if (bought) return { text: `Pick up the ${nameOf(bought.typeId)} from ${bought.seller} by ${whenLabel(s.now, bought.until!)}`, at: DRIVEWAYS[bought.driveway]! }
+  if (!s.flags.openedBox && s.deliveries.some(d => d.state === 'outside')) return { text: 'Open the box outside the shed', at: { x: DOORSTEP[0]!.x, z: DOORSTEP[0]!.z } }
   if (!s.flags.sawThrift && shops) return { text: 'See what the thrift store has', at: PLACES.thrift }
   if (s.owed && s.cash && momIsUp(s.now)) return { text: `Pay your parents ${money(s.owed)}`, at: FRONT_DOOR }
   if (canRentApartment(s)) {

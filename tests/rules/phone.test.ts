@@ -51,3 +51,8 @@ it('opens saves made before texts were kept', () => {
   const { s } = booked(); const old = JSON.parse(encode(s)); delete old.texts
   const d = decode(JSON.stringify(old)); expect(d.ok && d.state.texts).toEqual([])
 })
+it('lists boxes on their way and boxes at the door', () => {
+  const s = bare(); s.now = 700; const d = { id: 'd', productId: 'fan', count: 10 as const, paid: 1, orderedAt: 0, arrivesAt: 1440 + 540, state: 'coming' as const }
+  s.deliveries.push(d, { ...d, id: 'e', productId: 'frog', count: 1, arrivesAt: 600, state: 'outside' })
+  expect(phoneScreen(s).waitingOn).toEqual(['A box is outside your shed: 1 × plush frog.', 'A box arrives tomorrow at 9:00 AM: 10 × pocket fan.'])
+})

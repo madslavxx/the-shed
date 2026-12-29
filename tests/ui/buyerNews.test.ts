@@ -48,3 +48,11 @@ it('forgets the old game when another is loaded', () => {
   game.dispatch({ type: 'sleep', force: true }); game.load(bare()); news.awake()
   expect(tell).not.toHaveBeenCalled()
 })
+it('says when a box is left, by name when there is one, and saves it for the morning if you were asleep', () => {
+  const s = bare(1); s.now = 600; const tell = vi.fn(); const game = new Game(s); const news = createBuyerNews(game, { tell, late: vi.fn() })
+  const box = (id: string, arrivesAt: number) => ({ id, productId: 'fan', count: 10 as const, paid: 1, orderedAt: 0, arrivesAt, state: 'coming' as const })
+  s.deliveries.push(box('a', 610)); game.advance(11)
+  expect(tell.mock.calls).toEqual([['Something has been left at the shed', '10 × Personal Wind, Loud. It is by the door.']]); tell.mockClear()
+  s.now = 1300; s.deliveries.push(box('b', 1440 + 400), box('c', 1440 + 410)); game.dispatch({ type: 'sleep', force: true })
+  expect(tell).not.toHaveBeenCalled(); news.awake(); expect(tell.mock.calls).toEqual([['Something has been left at the shed', '2 boxes came while you slept. They are by the door.']])
+})

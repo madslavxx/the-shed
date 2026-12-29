@@ -1,0 +1,41 @@
+/* A bargain flyer that will not stop talking. Cobalt, acid yellow and red, all at once. */
+.ax { --blue: #1f3dff; --acid: #ffe600; --hot: #ff2b2b; height: 100%; display: flex; flex-direction: column; font-size: 15px; background: #fff; }
+.ax button, .ax select { border: 2.5px solid #000; background: #fff; padding: 5px 12px; box-sizing: border-box; }
+.ax button:hover { background: #fff9b0; }
+.ax .link { border: 0; padding: 0; background: none; text-decoration: underline; } .ax .main { background: var(--hot); color: #fff; font-size: 19px; padding: 7px 20px; box-shadow: 4px 4px 0 #000; } .ax .main:hover { background: #ff5a5a; } .ax .main:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #000; }
+.ax em { font-style: normal; margin-left: 6px; padding: 0 6px; border: 2px solid #000; background: var(--hot); color: #fff; font-size: 12px; }
+.ax h2 { font-size: 23px; line-height: 1.15; margin: 0 0 8px; } .ax h3 { font-size: 18px; margin: 0 0 6px; } .ax p { margin: 0 0 8px; }
+.ax small { font-size: 13px; color: #45405a; } .ax s { color: #6a6480; font-weight: 400; }
+
+.ax header { flex: none; display: flex; align-items: center; gap: 10px; padding: 7px 14px; background: var(--acid); border-bottom: 3px solid #000; }
+.ax .logo { border: 0; background: none; padding: 0; font: 400 33px/1 var(--shout); letter-spacing: .02em; transform: rotate(-2deg); } .ax .logo b { font-weight: 400; background: var(--blue); color: #fff; padding: 0 7px; margin-left: 2px; } .ax .logo:hover { background: none; transform: rotate(1deg); }
+.ax .slogan { flex: 1; font-size: 14px; padding-left: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ax .tab { background: none; border-color: transparent; } .ax .tab.on { border-color: #000; background: #fff; }
+.ax main { flex: 1; min-height: 0; overflow: auto; }
+
+.ax .banner { display: flex; align-items: center; gap: 16px; padding: 9px 14px; color: #fff; background: repeating-linear-gradient(-55deg, var(--blue) 0 26px, #3a56ff 26px 52px); border-bottom: 3px solid #000; }
+.ax .banner .ends { flex: none; display: flex; align-items: center; gap: 9px; font: 400 25px/1 var(--shout); letter-spacing: .03em; }
+.ax .timer { font: 400 25px/1 var(--shout); font-variant-numeric: tabular-nums; background: #000; color: var(--acid); padding: 4px 8px; letter-spacing: .05em; }
+.ax .banner ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 3px 16px; font-size: 13px; }
+.ax .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); background: #000; gap: 2px; border-bottom: 2px solid #000; }
+.ax .card { position: relative; display: block; border: 0; padding: 8px 10px 9px; text-align: left; } .ax .card:hover .shot img { transform: scale(1.09); }
+.ax .shot { display: block; aspect-ratio: 4/3; overflow: hidden; background: #dfe4ff; } .ax .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ax .card .shot { margin: -8px -10px 6px; }
+.ax .card strong { font-size: 21px; color: #c50f0f; } .ax .card .name { display: block; line-height: 1.2; margin: 1px 0 3px; }
+.ax .off { font: 400 16px/1 var(--shout); letter-spacing: .03em; background: var(--hot); color: #fff; padding: 4px 7px; border: 2px solid #000; white-space: nowrap; } .ax .card .off { position: absolute; right: 5px; top: 5px; transform: rotate(7deg); }
+
+.ax .product, .ax .cart, .ax .orders { padding: 16px 20px 24px; }
+.ax .top2 { display: grid; grid-template-columns: minmax(180px, 5fr) 7fr; gap: 20px; margin-bottom: 18px; } .ax .top2 > .shot { border: 3px solid #000; align-self: start; }
+.ax .cost { display: flex; align-items: center; gap: 10px; } .ax .cost strong { font-size: 34px; line-height: 1; color: #c50f0f; }
+.ax .product .ends .timer { font-size: 18px; padding: 2px 6px; margin-left: 4px; }
+.ax .packs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; } .ax .packs button { display: grid; padding: 5px 12px; min-width: 82px; } .ax .packs [aria-pressed=true] { background: var(--acid); box-shadow: inset 0 0 0 2px #000; }
+.ax .row { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; }
+.ax .reviews { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px 22px; } .ax .reviews li { border-top: 2.5px solid #000; padding-top: 6px; } .ax .reviews p { margin: 2px 0 0; font-weight: 400; font-size: 16px; } .ax .stars { color: #b86b00; letter-spacing: 1px; }
+
+.ax .lines { list-style: none; margin: 0 0 10px; padding: 0; } .ax .lines li { display: flex; align-items: center; gap: 14px; padding: 9px 0; border-bottom: 2.5px solid #000; }
+.ax .lines .shot { flex: none; width: 76px; border: 2.5px solid #000; } .ax .lines div { flex: 1; min-width: 0; } .ax .lines small { display: block; } .ax .lines strong { min-width: 74px; text-align: right; font-size: 18px; }
+.ax .problem { padding: 7px 12px; background: #ffd1d6; border: 2.5px solid #000; }
+.ax .pay { display: flex; align-items: center; justify-content: flex-end; gap: 18px; } .ax .pay b { font-size: 21px; }
+.ax .order { display: flex; gap: 16px; padding: 12px 0; border-top: 2.5px solid #000; } .ax .order .shot { flex: none; align-self: start; width: 104px; border: 2.5px solid #000; } .ax .order.outside .there { display: inline-block; background: var(--acid); border: 2.5px solid #000; padding: 4px 10px; }
+.ax .steps { list-style: none; margin: 0; padding: 0 0 0 16px; border-left: 3px solid var(--blue); font-weight: 400; } .ax .steps li { position: relative; padding: 2px 0; } .ax .steps li::before { content: ''; position: absolute; left: -22px; top: 8px; width: 9px; height: 9px; background: #fff; border: 2.5px solid var(--blue); box-sizing: border-box; } .ax .steps li:first-child { font-weight: 700; } .ax .steps li:first-child::before { background: var(--blue); }
+.ax .nothing { max-width: 420px; margin: 0 auto; padding: 60px 24px; text-align: center; }

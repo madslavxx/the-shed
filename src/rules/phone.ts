@@ -28,6 +28,8 @@ export function phoneScreen(s: Readonly<GameState>): PhoneScreen {
   for (const p of s.purchases) if (p.state === 'agreed') waitingOn.push(`Pick up the ${nameOf(p.typeId)} for ${money(p.offer)} by ${whenLabel(s.now, p.until ?? s.now)}. It is in ${drivewayName(p.driveway)} on the way to town.`)
   for (const o of s.orders) if (o.state === 'ordered') waitingOn.push(`Post the ${nameOf(o.typeId)} to ${o.buyer} by ${whenLabel(s.now, o.shipBy)}.`)
   for (const o of s.orders) if (o.state === 'sent') waitingOn.push(`${money(o.price)} for the ${nameOf(o.typeId)} arrives ${whenLabel(s.now, o.payAt ?? s.now)}.`)
+  for (const d of s.deliveries) if (d.state === 'outside') waitingOn.push(`A box is outside your shed: ${d.count} × ${nameOf(d.productId)}.`)
+  for (const d of s.deliveries) if (d.state === 'coming') waitingOn.push(`A box arrives ${whenLabel(s.now, d.arrivesAt)}: ${d.count} × ${nameOf(d.productId)}.`)
   const rent = nextRent(s)
   return { today, waitingOn, texts: s.texts, rent: `${s.owed ? `You owe your parents ${money(s.owed)}. ` : ''}Rent is ${money(rent.amount)}, ${whenLabel(s.now, rent.at)}.` }
 }

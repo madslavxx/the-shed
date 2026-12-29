@@ -163,12 +163,17 @@ export function buildCarton(thing: Mesh, left: number): Group {
   for (const x of [-0.29, 0.29]) p.box(0.02, 0.3, 0.398, '#e59f48', [x, 0.17, 0]).box(0.13, 0.015, 0.38, '#ffd08a', [x * 1.21, 0.325, 0], [0, 0, x > 0 ? -0.6 : 0.6])
   g.add(p.build())
   const size = new Box3().setFromObject(thing).getSize(new Vector3())
-  const scale = Math.min(1, 0.19 / Math.max(size.x, size.z), 0.42 / size.y)
-  for (let i = 0; i < Math.min(6, left); i++) {
+  const n = Math.min(6, left)
+  const across = Math.min(3, n)
+  const deep = n > 3 ? 2 : 1
+  const scale = Math.min(1, 0.52 / across / size.x, 0.36 / deep / size.z, 0.46 / size.y)
+  // Small things sit on the ones underneath, so there is always something to see from above.
+  const floor = Math.max(0.034, 0.3 - size.y * scale)
+  for (let i = 0; i < n; i++) {
     const m = new Mesh(thing.geometry, thing.material)
     m.scale.setScalar(scale)
-    m.position.set((i % 3 - 1) * 0.185, 0.034 + (i % 2) * 0.03, i < 3 ? 0.095 : -0.095)
-    m.rotation.y = (i * 1.7) % 0.9 - 0.4
+    m.position.set((i % 3 - (across - 1) / 2) * (0.54 / across), floor + (i % 2) * 0.03, deep === 1 ? 0 : i < 3 ? 0.095 : -0.095)
+    m.rotation.y = ((i * 1.7) % 0.5) - 0.25
     m.layers.mask = thing.layers.mask
     g.add(m)
   }

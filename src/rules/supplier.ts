@@ -53,6 +53,9 @@ export function popularity(s: Readonly<GameState>, id: string, now: number): num
   const x = (Math.floor(now / DAY) + CYCLE - start) % CYCLE
   return x < length ? QUIET + (1 - QUIET) * Math.sin((Math.PI * (x + 0.5)) / length) : QUIET
 }
+/** What the shop says it has sold since midnight. The one true number on the page. */
+export const soldToday = (s: Readonly<GameState>, id: string): number =>
+  Math.round(popularity(s, id, s.now) * 7600 + luck(s, 6 + Math.floor(s.now / DAY), id).int(0, 300))
 export type Buzz = 'quiet' | 'rising' | 'everywhere' | 'fading'
 export function buzz(s: Readonly<GameState>, id: string): Buzz {
   const today = popularity(s, id, s.now)
@@ -68,6 +71,9 @@ export const cartTotal = (lines: readonly CartLine[]): Cents => lines.reduce((su
 /** Always the next day for samples and for your first order. They want you to come back. */
 export const isQuick = (s: Readonly<GameState>, count: number) => !s.flags.firstOrder || count === 1
 
+/** Nine in the morning after you next wake up. */
+export const quickAt = (s: Readonly<GameState>) => (waking(s.now) + 1) * DAY + T.QUICK_AT
+
 export function orderGoods(ctx: Ctx, a: Extract<Action, { type: 'orderGoods' }>): Result {
   const { s, rng, id } = ctx
   if (!a.lines.length) return no('Your cart is empty. It is the emptiest cart we have seen!')
@@ -76,8 +82,7 @@ export function orderGoods(ctx: Ctx, a: Extract<Action, { type: 'orderGoods' }>)
   const total = cartTotal(a.lines)
   if (!spend(s, total)) return tooDear(s, total)
   for (const { productId, count } of a.lines) {
-    const today = waking(s.now)
-    const arrivesAt = isQuick(s, count) ? (today + 1) * DAY + T.QUICK_AT : (today + rng.int(2, 3)) * DAY + rng.int(9, 17) * 60
+    const arrivesAt = isQuick(s, count) ? quickAt(s) : (waking(s.now) + rng.int(2, 3)) * DAY + rng.int(9, 17) * 60
     s.deliveries.push({ id: id('d'), productId, count, paid: packPrice(productId, count), orderedAt: s.now, arrivesAt, state: 'coming' })
   }
   s.flags.firstOrder = true

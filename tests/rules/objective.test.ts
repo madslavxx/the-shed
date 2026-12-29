@@ -95,3 +95,8 @@ it('does not send you to a shop that has shut, or to the house with empty pocket
   expect(goal(s).text).toBe('Save $3,000 for an apartment')
 })
 it('points at the free chair on the first day', () => { expect(goal(newGame(1)).at).toEqual({ x: 1.6, z: 13 }) })
+it('sends you to the first box, and only the first', () => {
+  const s = bare(); s.flags.sawThrift = true; s.deliveries.push({ id: 'd', productId: 'fan', count: 5, paid: 1, orderedAt: 0, arrivesAt: 1, state: 'coming' })
+  expect(objective(s)).toBe('Save $3,000 for an apartment'); s.deliveries[0]!.state = 'outside'
+  expect(goal(s)).toEqual({ text: 'Open the box outside the shed', at: { x: 1.4, z: 2.62 } }); s.flags.openedBox = true; expect(objective(s)).toBe('Save $3,000 for an apartment')
+})
