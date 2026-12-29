@@ -1,8 +1,10 @@
 import './ui/base.css'
+import './ui/fonts'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!
 const ui = document.querySelector<HTMLElement>('#ui')!
 const proof = new URLSearchParams(location.search).get('proof')
 
 if (proof === 'street') void import('./proof/street').then(m => m.streetProof(canvas, ui))
+else if (proof === 'switch') void import('./proof/switch').then(m => m.switchProof(canvas, ui))
 else ui.textContent = 'The Shed'
