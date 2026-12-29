@@ -10,12 +10,17 @@ import { createSettings } from './platform/settings'
 import { createStorage } from './platform/storage'
 import { clockOf } from './rules/clock'
 import { Game, newGame } from './rules/game'
+import { dealOf } from './rules/meetups'
 import type { Item } from './rules/types'
 import { nextPopup } from './rules/worth'
+import { showBurst } from './ui/burst'
+import { createConversation } from './ui/conversation'
 import { Dialog } from './ui/dialog'
 import { createHud } from './ui/hud'
 import { Pause } from './ui/pause'
+import { sound } from './ui/sound'
 import { Viewfinder } from './ui/viewfinder'
+import { createBuyers } from './world/buyers'
 import { createCameraMove } from './world/cameraMove'
 import { createInput } from './world/input'
 import { pickTarget, type Target } from './world/interact'
@@ -143,6 +148,54 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     if (e.type === 'dayStarted' && e.passedOut) void passOut()
   })
 
+  // ---- Buyers in the yard
+  const move = createCameraMove(camera)
+  const face = new Vector3()
+  const buyers = createBuyers(scene, game, { talk: id => talkTo(id) })
+  const conversation = createConversation(ui, game, {
+    ended: () => { if (input.mode === 'talk') input.setMode('walk') },
+    refused: reason => hud.toast(reason),
+  })
+  const mumble = (id: string) => { const d = dealOf(game.state, id); if (d) sound.mumble(d.t.buyer.look, d.m.line) }
+  const talkTo = (id: string) => {
+    if (!conversation.open(id)) return
+    mumble(id)
+    input.setMode('talk')
+    // Look them in the eye, and still be looking there afterwards.
+    face.copy(buyers.face(id) ?? camera.position)
+    const dx = face.x - me.x
+    const dz = face.z - me.z
+    if (Math.hypot(dx, dz) < 0.1) return
+    me = { ...me, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(face.y - EYE, Math.hypot(dx, dz)) }
+    void move.to(camera.position, face, 0.3)
+  }
+  /** After loading: back into the conversation you were having, if any. */
+  const resume = () => {
+    const talking = game.state.meetups.find(m => m.state === 'talking')
+    if (!talking) return
+    const at = buyers.face(talking.id)
+    if (at) { me = { ...me, x: at.x, z: at.z - 1.7 }; camera.position.set(me.x, EYE, me.z) }
+    talkTo(talking.id)
+  }
+  /** Tells you something wherever you happen to be looking. */
+  const tell = (title: string, text: string) => {
+    if (settled) desktop.notify({ title, text })
+    else hud.toast(`${title} ${text}`, 6)
+    sound.ding()
+  }
+  game.on(e => {
+    if (e.type === 'buyerSaid') { if (input.mode === 'talk') mumble(e.meetupId) }
+    else if (e.type === 'sold') { showBurst('KA-CHING!'); sound.kaching() }
+    else if (e.type === 'meetupFailed') { showBurst('NO SALE!', 'bad'); sound.fail() }
+    else if (e.type === 'meetupMissed') { if (!busy && playing) { showBurst('TOO LATE!', 'bad'); sound.fail() } }
+    else if (e.type === 'buyerArriving' || e.type === 'buyerArrived') {
+      const d = dealOf(game.state, e.meetupId)
+      if (!d || busy) return
+      if (e.type === 'buyerArrived') tell(`${d.t.buyer.name} is here`, `for the ${d.name}. Go outside.`)
+      else tell(`${d.t.buyer.name} is on the way`, `for the ${d.name}. Be home at ${clockOf(d.m.at).label}.`)
+    }
+  })
+
   // ---- The camera
   const photos = createPhotos(comic, scene)
   let subject: string | null = null
@@ -176,6 +229,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     if (!item || !model || item.where.at !== 'placed') return
     const taken = photos.shoot(camera, { id: item.id, model }, lightAt(clockOf(game.state.now).minuteOfDay, item.where.zone === 'shed'))
     if (taken.score > 0) game.dispatch({ type: 'flag', name: 'firstPhoto' })
+    sound.shutter()
     shot = { image: taken.image, comment: taken.comment, n: (shot?.n ?? 0) + 1 }
     drawFinder()
     clearTimeout(shotGone)
@@ -196,14 +250,13 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   // ---- The computer
   const screen = createComputerScreen(ui)
   const glass = Object.assign(document.createElement('div'), { className: 'glass-root' })
-  const move = createCameraMove(camera)
   const desktop = createDesktop(glass, createApps({
     lastPhoto: photos.lastPhoto, pictureOf: createItemPictures(comic), settings, saving: storage.works,
     newGame: () => { void startOver() },
-    loaded: s => { game.load(s); save() },
+    loaded: s => { game.load(s); save(); void standUp().then(resume) },
   }), game, {
     shutDown: () => { void standUp() },
-    away: n => hud.toast(`The computer went ding. ${n.title}`, 6),
+    away: n => { hud.toast(`The computer went ding. ${n.title}`, 6); sound.ding() },
   })
   const seat = { at: new Vector3(), look: new Quaternion() }
   let sitting = false
@@ -284,9 +337,12 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   setInterval(save, 60_000)
   window.addEventListener('pagehide', save)
   document.addEventListener('visibilitychange', () => { if (document.hidden) save() })
-  const prefer = () => { comic.setQuality(settings.get().quality) }
+  const prefer = () => { comic.setQuality(settings.get().quality); sound.setVolume(settings.get().effects) }
   settings.on(prefer)
   prefer()
+
+  for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, () => sound.wake(), true)
+  ui.addEventListener('click', e => { if ((e.target as Element).closest('button')) sound.click() })
 
   // ---- Every frame
   const resize = () => { comic.resize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix() }
@@ -304,7 +360,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
         const bulky = !!item && itemType(item.typeId).size === 'bulky'
         const move = input.move()
         const before = me
-        me = turnPlayer(stepPlayer(me, bulky ? { ...move, run: false } : move, dt, yard.walls, bulky ? 0.5 : 1), look, settings.get().mouseSpeed)
+        me = turnPlayer(stepPlayer(me, bulky ? { ...move, run: false } : move, dt, [...yard.walls, ...buyers.walls()], bulky ? 0.5 : 1), look, settings.get().mouseSpeed)
         walked += Math.hypot(me.x - before.x, me.z - before.z)
       }
       camera.position.set(me.x, EYE + Math.sin(walked * 4.4) * 0.022, me.z)
@@ -313,7 +369,8 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
       if (held) held.model.quaternion.slerp(sway.setFromAxisAngle(new Vector3(0, 1, 0), 0.45 + Math.sin(walked * 2.2) * 0.05), 0.2)
     }
     move.step(dt)
-    target = mode === 'walk' && !busy ? pickTarget(camera, yard.targets()) : null
+    if (mode !== 'paused') buyers.update(dt, camera.position, mode === 'talk')
+    target = mode === 'walk' && !busy ? pickTarget(camera, [...yard.targets(), ...buyers.targets()]) : null
     yard.update(camera.position)
 
     const clock = clockOf(s.now)
@@ -328,7 +385,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     comic.render(scene, camera)
   }).start()
 
-  show(<div class="cover"><button class="btn" onClick={() => { playing = true; show(null); input.setMode('walk') }}>Play</button></div>)
+  show(<div class="cover"><button class="btn" onClick={() => { playing = true; show(null); input.setMode('walk'); resume() }}>Play</button></div>)
 
-  return { game, input, camera, yard, photos, desktop, storage, place(p: Partial<PlayerState>) { me = { ...me, ...p } } }
+  return { game, input, camera, yard, buyers, photos, desktop, storage, place(p: Partial<PlayerState>) { me = { ...me, ...p } } }
 }
