@@ -33,7 +33,7 @@ describe('curb finds', () => {
         expect(fresh.every(i => i.paid === 0)).toBe(true)
         const spots = g.state.items.flatMap(i => (i.where.at === 'curb' ? [i.where.spot] : []))
         expect(new Set(spots).size).toBe(spots.length)
-        expect(Math.max(...spots)).toBeLessThan(6)
+        expect(Math.max(...spots)).toBeLessThan(10)
       }
     }
   })
@@ -111,8 +111,8 @@ describe('item types', () => {
   })
 
   it('gives every type an honest, hyped and lying description and a flaw', () => {
-    expect(ITEM_TYPES).toHaveLength(10)
-    expect(new Set(ITEM_TYPES.map(t => t.id)).size).toBe(10)
+    expect(ITEM_TYPES).toHaveLength(31)
+    expect(new Set(ITEM_TYPES.map(t => t.id)).size).toBe(31)
     for (const t of ITEM_TYPES) {
       expect(Object.values(t.blurbs).every(b => b.length > 20)).toBe(true)
       expect(t.flaw.length).toBeGreaterThan(10)

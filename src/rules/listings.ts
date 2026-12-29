@@ -58,9 +58,17 @@ export function removeListing({ s }: Ctx, a: Extract<Action, { type: 'removeList
   const l = s.listings.find(x => x.id === a.listingId)
   if (!l || !isActive(l)) return no('That ad is already gone.')
   if (l.status === 'agreed') return no('You already promised this to someone.')
-  closeListing(l, 'removed')
-  for (const t of s.threads) if (t.listingId === l.id && t.state !== 'dead') { t.state = 'dead'; t.pending = null }
+  dropAds(s, l.itemId)
   return OK
+}
+
+/** Takes down any live ad for something, and ends the conversations about it. */
+export function dropAds(s: GameState, itemId: string): void {
+  for (const l of s.listings) {
+    if (l.itemId !== itemId || l.status !== 'live') continue
+    closeListing(l, 'removed')
+    for (const t of s.threads) if (t.listingId === l.id && t.state !== 'dead') { t.state = 'dead'; t.pending = null }
+  }
 }
 
 function openThread(ctx: Ctx, l: Listing, item: Item, kind: BuyerKind, first: boolean): void {

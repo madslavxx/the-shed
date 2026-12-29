@@ -2,6 +2,7 @@ import { BIKE_HOME } from '../content/places'
 import { T } from '../content/tuning'
 import { clockOf, DAY } from './clock'
 import { payDebt, rentMinute } from './debt'
+import { buyThrift, pawn, refreshThrift } from './shops'
 import { chooseSlot, readThread, reply, threadsMinute } from './haggle'
 import { firstCurb, pickUp, putDown, refreshCurb } from './items'
 import { listingsMinute, postListing, removeListing } from './listings'
@@ -18,6 +19,7 @@ export function newGame(seed: number): GameState {
     owed: 0, owedSince: null, fridge: [], rentsTaken: 0, bike: { ...BIKE_HOME }, thrift: [], pawned: [], purchases: [], orders: [], deeds: [],
   }
   firstCurb(makeCtx(s, () => {}))
+  refreshThrift(makeCtx(s, () => {}))
   recordWorth(s)
   return s
 }
@@ -70,6 +72,8 @@ export class Game {
       case 'chooseSlot': return chooseSlot(this.ctx, a)
       case 'read': return readThread(this.ctx, a)
       case 'flag': this.ctx.s.flags[a.name] = true; return OK
+      case 'buyThrift': return buyThrift(this.ctx, a)
+      case 'pawn': return pawn(this.ctx, a)
       case 'payDebt': return payDebt(this.ctx, a)
       case 'talk': return talk(this.ctx, a)
       case 'answer': return answer(this.ctx, a)
@@ -89,7 +93,9 @@ export class Game {
   private minute(): void {
     const { s, emit } = this.ctx
     s.now++
-    if (s.now % DAY === T.MORNING_CHORES) refreshCurb(this.ctx)
+    if (s.now % DAY === T.MORNING_CHORES) { refreshCurb(this.ctx); refreshThrift(this.ctx) }
+    // Games from before there was a town have never had the shelves filled.
+    if (!s.thrift.length) refreshThrift(this.ctx)
     rentMinute(this.ctx)
     listingsMinute(this.ctx)
     threadsMinute(this.ctx)

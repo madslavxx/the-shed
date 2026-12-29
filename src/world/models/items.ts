@@ -1,6 +1,7 @@
 import { ExtrudeGeometry, type Mesh, Shape, SphereGeometry, TorusGeometry, TubeGeometry, CatmullRomCurve3, Vector3 } from 'three'
 import { C } from '../palette'
 import { Parts, type V3 } from '../toon'
+import { MODELS2 } from './items2'
 
 const H = Math.PI / 2
 
@@ -89,7 +90,7 @@ const MODELS: Record<string, (p: Parts) => Parts> = {
 }
 
 export function buildItem(model: string): Mesh {
-  const make = MODELS[model]
+  const make = MODELS[model] ?? MODELS2[model]
   if (!make) throw new Error(`Unknown item model: ${model}`)
   return make(new Parts()).build()
 }

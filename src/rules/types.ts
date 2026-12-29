@@ -175,6 +175,8 @@ export type Action =
   | { type: 'talk'; meetupId: string }
   | { type: 'answer'; meetupId: string; choice: 'accept' | 'refuse' | 'explain' }
   | { type: 'flag'; name: string }
+  | { type: 'buyThrift'; index: number }
+  | { type: 'pawn'; itemId: string }
   | { type: 'payDebt'; amount: Cents }
 
 export type GameEvent =

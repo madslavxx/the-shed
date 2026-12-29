@@ -16,7 +16,9 @@ export const T = {
   POCKETS: 6,
   SHED_SPACE: 8,
   SPACE: { small: 0.25, medium: 1, bulky: 2 },
-  CURB_SPOTS: 6,
+  OPEN_FROM: 540,
+  OPEN_UNTIL: 1200,
+  THRIFT_ITEMS: 6,
   CURB_KEEP: 2 * 1440,
   CURB_CONDITIONS: { junk: 0.45, worn: 0.4, good: 0.15 },
 

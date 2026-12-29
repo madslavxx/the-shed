@@ -1,9 +1,12 @@
 import { ITEM_TYPES, itemType } from '../content/itemTypes'
+import { CURBS, HOME_CURBS } from '../content/places'
 import { T } from '../content/tuning'
 import { DAY } from './clock'
-import { type Action, type Cents, type Condition, type Ctx, type GameState, type Item, no, OK, type Result } from './types'
+import { type Action, type Cents, type Condition, type Ctx, type GameState, type Item, no, OK, type Result, type Where } from './types'
 
-export function trueValue(item: Item): Cents {
+const ON_CURBS = ITEM_TYPES.filter(t => t.found.includes('curb'))
+
+export function trueValue(item: Pick<Item, 'typeId' | 'condition'>): Cents {
   return Math.round(itemType(item.typeId).value * T.CONDITION_FACTOR[item.condition])
 }
 
@@ -15,17 +18,26 @@ export function shedSpace(s: Readonly<GameState>): { used: number; max: number }
   return { used, max: T.SHED_SPACE }
 }
 
+/** Where a thing like this would go if you took it now. */
+export function roomFor(s: Readonly<GameState>, typeId: string): { ok: true; where: Where } | { ok: false; reason: string } {
+  if (itemType(typeId).size === 'small') {
+    if (s.items.filter(i => i.where.at === 'pockets').length >= T.POCKETS) return { ok: false, reason: 'Your pockets are full.' }
+    return { ok: true, where: { at: 'pockets' } }
+  }
+  if (s.items.some(i => i.where.at === 'hands')) return { ok: false, reason: 'Your hands are full.' }
+  return { ok: true, where: { at: 'hands' } }
+}
+
+/** True once somebody has agreed to buy it. */
+export const isPromised = (s: Readonly<GameState>, itemId: string) => s.listings.some(l => l.itemId === itemId && l.status === 'agreed')
+
 export function pickUp({ s, emit }: Ctx, a: Extract<Action, { type: 'pickUp' }>): Result {
   const item = s.items.find(i => i.id === a.itemId)
   if (!item) return no('It is gone.')
   if (item.where.at === 'hands' || item.where.at === 'pockets') return no('You already have it.')
-  if (itemType(item.typeId).size === 'small') {
-    if (s.items.filter(i => i.where.at === 'pockets').length >= T.POCKETS) return no('Your pockets are full.')
-    item.where = { at: 'pockets' }
-  } else {
-    if (s.items.some(i => i.where.at === 'hands')) return no('Your hands are full.')
-    item.where = { at: 'hands' }
-  }
+  const room = roomFor(s, item.typeId)
+  if (!room.ok) return room
+  item.where = room.where
   emit({ type: 'itemMoved', itemId: item.id })
   return OK
 }
@@ -58,11 +70,15 @@ export function refreshCurb(ctx: Ctx): void {
   const { s, rng, id, emit } = ctx
   s.items = s.items.filter(i => i.where.at !== 'curb' || s.now - i.since < T.CURB_KEEP)
   const taken = new Set(s.items.flatMap(i => (i.where.at === 'curb' ? [i.where.spot] : [])))
-  const free = Array.from({ length: T.CURB_SPOTS }, (_, i) => i).filter(i => !taken.has(i))
-  for (let n = rng.int(1, 3); n > 0 && free.length; n--) {
-    const spot = free.splice(rng.int(0, free.length - 1), 1)[0]!
+  const free = CURBS.map((_, i) => i).filter(i => !taken.has(i))
+  const wanted = rng.int(1, 3)
+  for (let n = 0; n < wanted && free.length; n++) {
+    // The first is always on your own street.
+    const choice = n === 0 && free.some(i => i < HOME_CURBS) ? free.filter(i => i < HOME_CURBS) : free
+    const spot = rng.pick(choice)
+    free.splice(free.indexOf(spot), 1)
     const item: Item = {
-      id: id('i'), typeId: rng.pick(ITEM_TYPES).id, condition: rollCondition(ctx), paid: 0,
+      id: id('i'), typeId: rng.pick(ON_CURBS).id, condition: rollCondition(ctx), paid: 0,
       where: { at: 'curb', spot }, since: morningOf(s.now), caught: 0,
     }
     s.items.push(item)
