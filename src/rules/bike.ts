@@ -41,10 +41,10 @@ export function returnBike({ s }: Ctx): void {
   s.bike = { ...BIKE_HOME }
 }
 
-/** Whether you could hand this over if you were standing at `place`. At home, anything at home counts. */
+/** Whether you could hand this over if you were standing at `place`. On you, or on the ground or the bike close by. */
 export function withYou(s: Readonly<GameState>, itemId: string, place: PlaceId): boolean {
-  const where = s.items.find(i => i.id === itemId)?.where.at
-  if (!where || where === 'curb') return false
-  if (where === 'bike') return near(s.bike, PLACES[place], T.BIKE_NEAR)
-  return where !== 'placed' || place === 'shed'
+  const where = s.items.find(i => i.id === itemId)?.where
+  if (!where || where.at === 'curb') return false
+  if (where.at === 'hands' || where.at === 'pockets') return true
+  return near(where.at === 'bike' ? s.bike : where, PLACES[place], T.BIKE_NEAR)
 }

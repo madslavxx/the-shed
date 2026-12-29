@@ -1,9 +1,10 @@
 import type { Box2 } from './player'
+import { TOWN, TOWN_WALLS } from './townMap'
 
 /** The map, in metres. The shed is at the origin, its door faces the street (+z). */
 export const SHED = { w: 2.5, d: 2.1, door: 0.7 }
 export const HOUSE = { x: 9, z: 7 }
-export const STREET = { near: 14, far: 20, left: -17, right: 23 }
+export const STREET = { near: 14, far: 20, left: -17, right: TOWN.right }
 export const YARD = { left: -9, right: 15, back: -6, front: 11.6 }
 export const DESK = { x: 0.9, z: -1.72, w: 1.4, d: 0.6 }
 export const BED: Box2 = { minX: -2.4, maxX: -1.35, minZ: -2, maxZ: 0 }
@@ -13,10 +14,6 @@ export const SHELF = { minX: 1.9, maxX: 2.4, minZ: -0.7, maxZ: 1.5, y: 0.74 }
 export const SPAWN = { x: -0.7, z: 0.3, yaw: -0.68, pitch: -0.12 }
 /** Where a buyer stands to talk, and the way they walk in. */
 export const MEET = { x: 1.9, z: 5 }
-
-export const CURB_SPOTS = [
-  { x: 1.6, z: 13 }, { x: 5.2, z: 13 }, { x: -6, z: 13 }, { x: 13.4, z: 13 }, { x: -13, z: 13 }, { x: 7, z: 20.8 },
-] as const
 
 const { w, d, door } = SHED
 export const WALLS: Box2[] = [
@@ -35,11 +32,12 @@ export const WALLS: Box2[] = [
   { minX: YARD.right - 0.1, maxX: YARD.right + 0.1, minZ: YARD.back, maxZ: YARD.front },
   { minX: YARD.left, maxX: -3.6, minZ: 11, maxZ: 11.2 },
   { minX: STREET.left - 1, maxX: YARD.left, minZ: 10.8, maxZ: YARD.front },
-  { minX: YARD.right, maxX: STREET.right + 1, minZ: 10.8, maxZ: YARD.front },
-  { minX: STREET.left - 1, maxX: STREET.right + 1, minZ: 22, maxZ: 22.8 },
+  { minX: YARD.right, maxX: TOWN.left, minZ: 10.8, maxZ: YARD.front },
+  { minX: STREET.left - 1, maxX: TOWN.left, minZ: 22, maxZ: 22.8 },
   // The road is closed at both ends
   { minX: STREET.left - 0.4, maxX: STREET.left, minZ: 11, maxZ: 22.5 },
   { minX: STREET.right, maxX: STREET.right + 0.4, minZ: 11, maxZ: 22.5 },
+  ...TOWN_WALLS,
   // Things standing about
   { minX: -5.75, maxX: -5.25, minZ: -3.6, maxZ: -3.1 },   // tree
   { minX: 3.2, maxX: 3.7, minZ: -4.4, maxZ: -3.9 },       // tree

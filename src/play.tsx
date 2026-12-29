@@ -35,6 +35,7 @@ import { createPhotos, PHOTO_FOV } from './world/photo'
 import { lightAt } from './world/daylight'
 import { EYE, type PlayerState, stepPlayer, turnPlayer } from './world/player'
 import { createComicRenderer } from './world/renderer'
+import { createTown } from './world/town'
 import { createYard, radiusOf } from './world/yard'
 
 const FOV = 68
@@ -150,6 +151,10 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     bed: () => sleep(),
     note: () => ask(DAD_NOTE, 'OK', undefined, undefined, true),
     item: pickUp,
+  })
+  const town = createTown(scene, game, {
+    buy: index => { const r = game.dispatch({ type: 'buyThrift', index }); if (!r.ok) hud.toast(r.reason); else sound.kaching() },
+    inspect: id => { const r = game.dispatch({ type: 'collect', purchaseId: id }); if (!r.ok) hud.toast(r.reason) },
   })
   game.on(e => {
     if (e.type === 'loaded') {
@@ -371,7 +376,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
         const bulky = !!item && itemType(item.typeId).size === 'bulky'
         const move = input.move()
         const before = me
-        me = turnPlayer(stepPlayer(me, bulky ? { ...move, run: false } : move, dt, [...yard.walls, ...buyers.walls()], bulky ? 0.5 : 1), look, settings.get().mouseSpeed)
+        me = turnPlayer(stepPlayer(me, bulky ? { ...move, run: false } : move, dt, [...yard.walls, ...town.walls(me), ...buyers.walls()], bulky ? 0.5 : 1), look, settings.get().mouseSpeed)
         walked += Math.hypot(me.x - before.x, me.z - before.z)
       }
       camera.position.set(me.x, EYE + Math.sin(walked * 4.4) * 0.022, me.z)
@@ -385,8 +390,9 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     }
     move.step(dt)
     if (mode !== 'paused') buyers.update(dt, camera.position, mode === 'talk')
-    target = mode === 'walk' && !busy ? pickTarget(camera, [...yard.targets(), ...buyers.targets()]) : null
+    target = mode === 'walk' && !busy ? pickTarget(camera, [...yard.targets(), ...town.targets(), ...buyers.targets()]) : null
     yard.update(camera.position)
+    town.update(camera.position)
 
     const clock = clockOf(s.now)
     const pockets = s.items.filter(i => i.where.at === 'pockets').length
@@ -416,13 +422,13 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     onPlay={() => begin(fresh())} onContinue={() => { if (saved) begin(saved) }} />)
 
   return {
-    game, input, camera, yard, buyers, photos, desktop, storage,
+    game, input, camera, yard, town, comic, buyers, photos, desktop, storage,
     place(p: Partial<PlayerState>) { me = { ...me, ...p } },
     /** For tests: lets time pass. */
     skip(minutes: number) { game.advance(minutes) },
     /** For tests: stands you in front of something, looking at it. */
     look(id: string): boolean {
-      const targets = [...yard.targets(), ...buyers.targets()]
+      const targets = [...yard.targets(), ...town.targets(), ...buyers.targets()]
       const found = targets.find(t => t.id === id)
       if (!found) return false
       const middle = new Box3().setFromObject(found.object).getCenter(new Vector3())

@@ -1,5 +1,7 @@
-import { CatmullRomCurve3, ConeGeometry, CylinderGeometry, Group, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three'
-import { CURB_SPOTS, HOUSE, STREET, YARD } from '../layout'
+import { CatmullRomCurve3, Group, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three'
+import { CURBS } from '../../content/places'
+import { HOUSE, STREET, YARD } from '../layout'
+import { TOWN } from '../townMap'
 import { C } from '../palette'
 import { Parts, type V3 } from '../toon'
 import { buildCar } from './car'
@@ -12,11 +14,11 @@ const spread = (i: number, step: number, range: number) => ((i * step) % range)
 
 function ground(): Parts {
   const p = new Parts()
-  p.add(new PlaneGeometry(260, 260), C.grass, [0, -0.02, 0], [-H, 0, 0])
+  p.add(new PlaneGeometry(560, 320), C.grass, [110, -0.02, 0], [-H, 0, 0])
   const mid = (STREET.near + STREET.far) / 2
-  p.box(120, 0.02, STREET.far - STREET.near, C.road, [3, 0, mid])
-  p.box(120, 0.03, 2, C.kerb, [3, 0.005, STREET.near - 1]).box(120, 0.03, 2, C.kerb, [3, 0.005, STREET.far + 1])
-  for (let x = -57; x < 63; x += 5) p.box(2.4, 0.012, 0.16, C.trim, [x, 0.012, mid])
+  p.box(360, 0.02, STREET.far - STREET.near, C.road, [115, 0, mid])
+  p.box(360, 0.03, 2, C.kerb, [115, 0.005, STREET.near - 1]).box(360, 0.03, 2, C.kerb, [115, 0.005, STREET.far + 1])
+  for (let x = -57; x < 290; x += 5) p.box(2.4, 0.012, 0.16, C.trim, [x, 0.012, mid])
   // Stepping stones from the shed to the street, and the house's own path.
   for (let i = 0; i < 10; i++) p.cyl(0.46 + spread(i, 7, 5) * 0.02, 0.5, 0.05, C.path, [Math.sin(i * 1.4) * 0.22, 0, 3 + i * 0.98], [0, i, 0], 7)
   return p.box(1.5, 0.03, 1.4, C.path, [HOUSE.x - 1.3, 0, 11.4])
@@ -35,9 +37,9 @@ function fences(): Parts {
     const n = Math.round((to - from) / 2.2)
     for (let k = 0; k < n; k++) p.box((to - from) / n - 0.03, 1.35 + (k % 3) * 0.05, 0.75, k % 2 ? C.leaf : C.leaf2, [from + ((k + 0.5) * (to - from)) / n, 0.68, z])
   }
-  hedge(STREET.left - 1, YARD.left, 11.2); hedge(YARD.right, STREET.right + 1, 11.2); hedge(STREET.left - 1, STREET.right + 1, 22.4)
+  hedge(STREET.left - 1, YARD.left, 11.2); hedge(YARD.right, TOWN.left, 11.2); hedge(STREET.left - 1, TOWN.left, 22.4)
   // Road closed.
-  for (const x of [STREET.left - 0.2, STREET.right + 0.2]) {
+  for (const x of [STREET.left - 0.2, STREET.right - 0.7]) {
     for (let z = 12.2; z < 22; z += 2.4) {
       for (let k = 0; k < 6; k++) p.box(0.08, 0.3, 0.37, k % 2 ? C.trim : '#ff8a1f', [x, 0.95, z - 0.92 + k * 0.37])
       for (const e of [-0.9, 0.9]) p.box(0.4, 0.06, 0.08, C.black, [x, 0.03, z + e]).box(0.07, 0.8, 0.07, C.metal, [x, 0.42, z + e])
@@ -69,7 +71,7 @@ function bits(): Parts {
   // The mailbox.
   p.box(0.09, 1.05, 0.09, C.trunk, [-2.9, 0.52, 11.5]).box(0.26, 0.26, 0.46, C.cyan, [-2.9, 1.14, 11.55]).box(0.03, 0.2, 0.08, C.red, [-2.75, 1.3, 11.45])
   // Flattened boxes mark where people leave things.
-  CURB_SPOTS.forEach((s, i) => p.box(1.05, 0.02, 0.8, C.card, [s.x, 0.026, s.z], [0, (spread(i, 5, 7) - 3) * 0.09, 0]))
+  CURBS.forEach((s, i) => p.box(1.05, 0.02, 0.8, C.card, [s.x, 0.026, s.z], [0, (spread(i, 5, 7) - 3) * 0.09, 0]))
   return p
 }
 
@@ -89,24 +91,10 @@ function bike(): Group {
   return g
 }
 
-function waterTower(): Group {
-  const p = new Parts()
-  for (const [x, z] of [[-1.7, -1.7], [1.7, -1.7], [-1.7, 1.7], [1.7, 1.7]] as const) p.cyl(0.13, 0.17, 9.4, C.metal, [x, 4.7, z], undefined, 8)
-  for (const y of [3, 6]) for (const s of [-1.7, 1.7]) p.box(3.4, 0.12, 0.12, C.metal, [0, y, s]).box(0.12, 0.12, 3.4, C.metal, [s, y, 0])
-  p.cyl(2.8, 2.8, 3.2, C.trim, [0, 10.9, 0], undefined, 24).cyl(2.95, 2.95, 0.2, C.red, [0, 9.4, 0], undefined, 24).add(new ConeGeometry(3.1, 1.6, 24), C.red, [0, 13.3, 0]).ball(0.22, C.yellow, [0, 14.2, 0])
-  const g = new Group()
-  const name = buildSign(5.6, 1.5, 1024, lettering(['Middling'], C.red), new CylinderGeometry(2.83, 2.83, 1.5, 24, 1, true, -1, 2))
-  name.position.y = 11
-  g.add(p.build(), name)
-  g.position.set(-7, 0, -40)
-  g.scale.setScalar(1.5)
-  return g
-}
-
 /** Everything outdoors that never changes. */
 export function buildSurroundings(): Group {
   const g = new Group()
-  g.add(ground().build(), fences().build(), bits().build(), bike(), waterTower())
+  g.add(ground().build(), fences().build(), bits().build(), bike())
   const house = (wall: string, roof: string, x: number, z: number, turn = 0) => {
     const h = buildHouse(wall, roof)
     h.position.set(x, 0, z)
@@ -120,7 +108,7 @@ export function buildSurroundings(): Group {
   car.position.set(-9, 0.02, 18.8)
   g.add(car)
   const closed = buildSign(2.2, 0.8, 512, lettering(['Road closed', 'budget also closed'], '#1a1420', C.yellow))
-  closed.position.set(STREET.right + 0.1, 1.75, 17)
+  closed.position.set(STREET.right - 0.78, 1.75, 17)
   closed.rotation.y = -H
   const other = closed.clone()
   other.position.x = STREET.left - 0.1

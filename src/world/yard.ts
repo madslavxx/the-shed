@@ -5,7 +5,8 @@ import type { Item } from '../rules/types'
 import { clockOf } from '../rules/clock'
 import { daylight } from './daylight'
 import type { Target } from './interact'
-import { CURB_SPOTS, inShed, onShelf, type Placed, SHELF, WALLS } from './layout'
+import { CURBS } from '../content/places'
+import { inShed, onShelf, type Placed, SHELF, WALLS } from './layout'
 import { createLights } from './lights'
 import { buildItem } from './models/items'
 import { buildShed } from './models/shed'
@@ -22,12 +23,12 @@ export function createYard(scene: Scene, game: Game, uses: YardUses) {
   const sky = createSky()
   const { sun, fill } = createLights()
   const shed = buildShed()
-  const fog = new Fog('#bdf0fb', 45, 170)
+  const fog = new Fog('#bdf0fb', 60, 300)
   scene.fog = fog
   scene.add(sky.mesh, sun, sun.target, fill, buildSurroundings(), shed.group)
 
   const models = new Map<string, Mesh>()
-  const curbSpots = CURB_SPOTS.map(s => new Vector3(s.x, 0.035, s.z))
+  const curbSpots = CURBS.map(s => new Vector3(s.x, 0.035, s.z))
 
   const sync = () => {
     const seen = new Set<string>()
@@ -39,7 +40,7 @@ export function createYard(scene: Scene, game: Game, uses: YardUses) {
       if (!m) { m = buildItem(itemType(item.typeId).model); models.set(item.id, m); scene.add(m) }
       if (where.at === 'curb') {
         m.position.copy(curbSpots[where.spot]!)
-        m.rotation.y = where.spot * 0.7 - 0.6 + (where.spot === 5 ? Math.PI : 0)
+        m.rotation.y = where.spot * 0.7 - 0.6 + (CURBS[where.spot]!.z > 17 ? Math.PI : 0)
       } else {
         m.position.set(where.x, onShelf(where.x, where.z) ? SHELF.y : where.zone === 'shed' ? 0.025 : 0.01, where.z)
         m.rotation.y = where.yaw
@@ -80,7 +81,7 @@ export function createYard(scene: Scene, game: Game, uses: YardUses) {
     /** What already takes up room on the ground. */
     placed(): Placed[] {
       return game.state.items.flatMap(i => (i.where.at === 'placed' ? [{ x: i.where.x, z: i.where.z, r: radiusOf(i) }]
-        : i.where.at === 'curb' ? [{ ...CURB_SPOTS[i.where.spot]!, r: radiusOf(i) }] : []))
+        : i.where.at === 'curb' ? [{ ...CURBS[i.where.spot]!, r: radiusOf(i) }] : []))
     },
     targets(): Target[] {
       return [...fixed, ...game.state.items.flatMap(item => {
