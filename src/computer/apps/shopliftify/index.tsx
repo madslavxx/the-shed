@@ -57,6 +57,7 @@ export const shopliftifyApp = (deps: StoreDeps): AppDefinition => ({
     function go(v: View) { view = v; app.redraw() }
     ctx.onParams(p => go((p.view as View | undefined) ?? view))
     ctx.os.setTitle('Shoplift-ify')
+    if (!ctx.game.state.flags.sawStore) ctx.game.dispatch({ type: 'flag', name: 'sawStore' })
     return app.stop
   },
 })

@@ -86,6 +86,7 @@ export function openStore({ s, rng }: Ctx): Result {
   if (!spend(s, T.STORE_FEE_WEEK)) return tooDear(s, T.STORE_FEE_WEEK)
   if (s.store) Object.assign(s.store, { open: true, paidUntil: s.now + WEEK })
   else {
+    s.flags[`firststore:${s.now}`] = true
     s.store = {
       open: true, paidUntil: s.now + WEEK, name: rng.pick(STORE_NAMES), theme: THEMES[0].id, headline: rng.pick(HEADLINES), claims: [],
       productId: null, price: 0, ads: [], made: 0, days: [], reviews: [],

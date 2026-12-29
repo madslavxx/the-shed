@@ -1,14 +1,23 @@
 import { PLACES } from '../content/places'
+import { nameOf } from '../content/itemTypes'
 import { product } from '../content/products'
 import { clockOf } from '../rules/clock'
 import type { Game } from '../rules/game'
+import type { GameEvent } from '../rules/types'
 import { dealOf } from '../rules/meetups'
+import { money } from '../rules/money'
 
 /** Tells you about people coming to the shed. News from while you were asleep waits for `awake`. */
 export function createBuyerNews(game: Game, say: { tell(title: string, text: string): void; late(): void }) {
   let slept = false
   let missed: string[] = []
   let boxes: string[] = []
+  /** Sold in the last hour, to be told all at once. */
+  let orders: { from: number; ids: string[] } | null = null
+  const night = { sold: 0, paid: 0, upset: 0 }
+  const storeName = () => game.state.store?.name ?? 'Your store'
+  const people = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+  const forget = () => { orders = null; Object.assign(night, { sold: 0, paid: 0, upset: 0 }) }
 
   const coming = (id: string) => {
     const d = dealOf(game.state, id)
@@ -19,6 +28,28 @@ export function createBuyerNews(game: Game, say: { tell(title: string, text: str
     if (d) say.tell(`${d.t.buyer.name} is here`, `for the ${d.name}. ${d.m.place === 'shed' ? 'Go outside.' : `They are at ${PLACES[d.m.place].name}.`}`)
   }
 
+  const storeNews = (e: GameEvent) => {
+    const s = game.state
+    if (e.type === 'storeSale') {
+      if (game.sleeping) night.sold++
+      else (orders ??= { from: s.now, ids: [] }).ids.push(e.saleId)
+    } else if (e.type === 'minutePassed' && orders && !game.sleeping && s.now >= orders.from + 60) {
+      const count = new Map<string, number>()
+      for (const id of orders.ids) { const p = s.sales.find(x => x.id === id)?.productId; if (p) count.set(p, (count.get(p) ?? 0) + 1) }
+      say.tell(`${people(orders.ids.length, 'stranger', 'strangers')} bought something`, `${[...count].map(([p, n]) => `${n} × ${nameOf(p)}`).join(', ')}, from ${storeName()}.`)
+      orders = null
+    } else if (e.type === 'storePaid') {
+      if (game.sleeping) night.paid += e.amount
+      else if (e.amount > 0) say.tell(`${money(e.amount)} from ${storeName()}`, 'Strangers paid. You were not even there.')
+    } else if (e.type === 'complaint') {
+      const x = s.sales.find(y => y.id === e.saleId)
+      if (game.sleeping) night.upset++
+      else if (x?.trouble) say.tell(`${x.customer} wrote to your store`, x.trouble.text)
+    } else if (e.type === 'charged' && !game.sleeping && s.store && e.why.startsWith(s.store.name) && (e.short || !e.why.endsWith('money back'))) {
+      // The app says what an answer cost. Everything else would just be money gone missing.
+      say.tell(`${money(e.amount)} gone`, `${e.why}.${e.short ? ` ${money(e.short)} of it is on the fridge now.` : ''}`)
+    }
+  }
   const boxesLeft = (ids: string[]) => {
     const [d] = game.state.deliveries.filter(x => ids.includes(x.id))
     if (!d) return
@@ -26,7 +57,8 @@ export function createBuyerNews(game: Game, say: { tell(title: string, text: str
   }
 
   game.on(e => {
-    if (e.type === 'loaded') { slept = false; missed = []; boxes = [] }
+    if (e.type === 'loaded') { slept = false; missed = []; boxes = []; forget() }
+    storeNews(e)
     if (e.type === 'boxArrived') { if (game.sleeping) boxes.push(e.deliveryId); else boxesLeft([e.deliveryId]) }
     if (e.type === 'buyerNotComing' && !game.sleeping) {
       const d = dealOf(game.state, e.meetupId)
@@ -54,6 +86,15 @@ export function createBuyerNews(game: Game, say: { tell(title: string, text: str
       missed = []
       boxesLeft(boxes)
       boxes = []
+      // Whoever bought just before you lay down counts too.
+      night.sold += orders?.ids.length ?? 0
+      const said = [
+        night.sold && `${people(night.sold, 'stranger', 'strangers')} bought something.`,
+        night.paid && (night.paid > 0 ? `It paid you ${money(night.paid)}.` : `It cost you ${money(-night.paid)}.`),
+        night.upset && `${people(night.upset, 'person', 'people')} wrote to complain.`,
+      ].filter(Boolean)
+      if (said.length) say.tell(`${storeName()}, while you slept`, said.join(' '))
+      forget()
       for (const m of game.state.meetups) {
         if (m.state === 'waiting') here(m.id)
         else if (m.state === 'booked' && m.warned) coming(m.id)

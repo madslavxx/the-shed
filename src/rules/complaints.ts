@@ -28,12 +28,12 @@ const isOpen = (x: Sale): x is Upset => x.trouble?.state === 'open'
 /** Everyone waiting for an answer, soonest deadline first. */
 export const openComplaints = (s: Readonly<GameState>): Upset[] => s.sales.filter(isOpen).sort((a, b) => a.trouble.until - b.trouble.until)
 
-function settle(ctx: Ctx, x: Upset, state: Trouble['state'], cost: Cents): void {
+function settle(ctx: Ctx, x: Upset, state: Trouble['state'], cost: Cents, why = 'money back'): void {
   const { s } = ctx
   x.trouble.state = state
   x.trouble.cost = cost
   if (!cost) return
-  charge(ctx, cost, `${s.store?.name ?? 'The store'}, money back`)
+  charge(ctx, cost, `${s.store?.name ?? 'The store'}, ${why}`)
   book(s, -cost)
 }
 
@@ -66,7 +66,7 @@ export function complaintsMinute(ctx: Ctx): void {
       t.state = 'open'
       emit({ type: 'complaint', saleId: x.id })
     } else if (isOpen(x) && s.now >= x.trouble.until) {
-      settle(ctx, x, 'ignored', x.price + T.DISPUTE_FEE)
+      settle(ctx, x, 'ignored', x.price + T.DISPUTE_FEE, 'refunded by the bank')
       leaveReview(ctx, 1, STORE_REVIEWS.ignored)
     }
   }

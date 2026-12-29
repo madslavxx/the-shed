@@ -1,4 +1,4 @@
-import { JOKES, type Who } from '../content/folkLines'
+import { BOX_LINES, JOKES, type Who } from '../content/folkLines'
 import { CONDITION_NAMES, nameOf } from '../content/itemTypes'
 import { T } from '../content/tuning'
 import { withYou } from '../rules/bike'
@@ -22,8 +22,9 @@ const last = (line: string): Talk => ({ line, options: [bye] })
 const RANK: Condition[] = ['junk', 'worn', 'good', 'likeNew']
 
 const joke = (game: Game, who: Who, turn: number) => JOKES[who][(Math.floor(game.state.now / 60) + turn) % JOKES[who].length]!
+const boxLine = (game: Game, who: Who, turn: number) => { const lines = turn === 1 && game.state.flags.openedBox && BOX_LINES[who]; return lines && lines[Math.floor(game.state.now / 60) % lines.length] }
 /** Gossip about you first, if there is any. Then whatever is on their mind. */
-const chat = (game: Game, who: Who, turn: number, id = `folk:${who}`) => (turn === 0 && who !== 'landlord' && gossip(game.state, id as `folk:${string}`)) || joke(game, who, turn + (Number(id.replace(/\D/g, '')) || 0))
+const chat = (game: Game, who: Who, turn: number, id = `folk:${who}`) => (turn === 0 && who !== 'landlord' && gossip(game.state, id as `folk:${string}`)) || boxLine(game, who, turn) || joke(game, who, turn + (Number(id.replace(/\D/g, '')) || 0))
 
 /** Does it, and says how it went. */
 const doing = (game: Game, action: Action, then: () => string) => (): Talk => { const r = game.dispatch(action); return last(r.ok ? then() : r.reason) }

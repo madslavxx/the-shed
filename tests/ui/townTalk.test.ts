@@ -59,3 +59,7 @@ it('does not have everybody on the street say the same thing', () => {
   for (const [i, name] of ['Brenda', 'Walt', 'Mei'].entries()) s.deeds.push({ kind: 'sold', name, typeId: 'tv', at: i })
   expect(all()).toBeGreaterThan(3); expect(townTalk(game, 'passer').line).not.toContain(' tv')
 })
+it('has the thrift store and the post office notice the boxes', () => {
+  const { s, game } = set(); const lines = (who: 'thrift' | 'post') => [0, 1, 2].map(t => townTalk(game, who, undefined, t).line).join(' ')
+  for (const who of ['thrift', 'post'] as const) { s.flags.openedBox = false as never; const before = lines(who); s.flags.openedBox = true; expect(lines(who)).not.toBe(before); expect(lines(who)).toMatch(/box|parcel/i) }
+})

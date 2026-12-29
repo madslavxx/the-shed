@@ -1,6 +1,7 @@
-import { GURU_ADS } from '../content/guru'
+import { GURU_ADS, ORDINARY_ADS } from '../content/guru'
 import { T } from '../content/tuning'
 import { clockOf } from './clock'
+import { storeUnlocked } from './store'
 import type { Cents, GameState } from './types'
 
 /** `coming` is money on its way for parcels. Stock counts at what you paid. Its real value is never shown anywhere. */
@@ -23,5 +24,7 @@ export function nextPopup(s: Readonly<GameState>): { index: number; flag: string
   const flag = `guru:${clockOf(s.now).day}`
   if (s.flags[flag]) return null
   const shown = Object.keys(s.flags).filter(k => k.startsWith('guru:')).length
-  return { index: shown % GURU_ADS.length, flag }
+  // Once you can have a store, every other one is about stores.
+  const stores = GURU_ADS.length - ORDINARY_ADS
+  return { index: storeUnlocked(s) && shown % 2 === 0 ? ORDINARY_ADS + ((shown / 2) % stores) : shown % ORDINARY_ADS, flag }
 }

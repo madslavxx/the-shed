@@ -100,3 +100,17 @@ it('sends you to the first box, and only the first', () => {
   expect(objective(s)).toBe('Save $3,000 for an apartment'); s.deliveries[0]!.state = 'outside'
   expect(goal(s)).toEqual({ text: 'Open the box outside the shed', at: { x: 1.4, z: 2.62 } }); s.flags.openedBox = true; expect(objective(s)).toBe('Save $3,000 for an apartment')
 })
+
+const sold = (id: string, until: number) => ({ id, productId: 'frog', customer: 'Otto in Graz', price: 3000, cost: 800, at: 0, state: 'paid' as const, trouble: { at: 1, mood: 'mild' as const, text: 'x', until, state: 'open' as const, cost: 0 } })
+it('tells you about the store once, and about a complaint that runs out today, below anything with a deadline', () => {
+  const s = bare(); s.flags.sawThrift = s.flags.openedBox = true; s.now = 700; s.stats.earned = 15_000
+  expect(objective(s)).toBe('Look at Shoplift-ify on the computer'); s.flags.sawStore = true; expect(objective(s)).toBe('Save $3,000 for an apartment')
+  s.sales.push(sold('a', 700 + 1440)); expect(objective(s)).toBe('Save $3,000 for an apartment'); s.sales[0]!.trouble!.until = 1300; expect(objective(s)).toBe('Answer Otto in Graz by 9:40 PM')
+  s.orders.push({ id: 'o', listingId: 'x', itemId: give(s, 'lamp', shed).id, typeId: 'lamp', buyer: 'Winnie', price: 2000, postage: 700, lie: 0, shipBy: 1500, payAt: null, refundAt: null, state: 'ordered' }); expect(objective(s)).toMatch(/^Post the/)
+})
+it('has Mom and Dad each mention the boxes and the store once', () => {
+  const s = bare(); const g = new Game(s); s.rentsTaken = 9; s.now = 600; s.cash = 90_000; s.stats.earned = 15_000; s.flags.openedBox = true
+  for (const id of ['a', 'b']) s.deliveries.push({ id, productId: 'fan', count: 1, paid: 1, orderedAt: 0, arrivesAt: id === 'a' ? 610 : 900, state: 'coming' })
+  g.advance(400); g.dispatch({ type: 'openStore' }); s.now += 3 * 1440; g.dispatch({ type: 'closeStore' }); g.dispatch({ type: 'openStore' }); const said = notesFor(s)
+  for (const from of ['Mom', 'Dad']) for (const about of [/box|parcel/i, /store/i]) expect(said.filter(n => n.from === from && /^(box|store)/.test(n.flag) && about.test(n.text)), `${from} ${about}`).toHaveLength(1)
+})

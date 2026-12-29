@@ -56,3 +56,20 @@ it('says when a box is left, by name when there is one, and saves it for the mor
   s.now = 1300; s.deliveries.push(box('b', 1440 + 400), box('c', 1440 + 410)); game.dispatch({ type: 'sleep', force: true })
   expect(tell).not.toHaveBeenCalled(); news.awake(); expect(tell.mock.calls).toEqual([['Something has been left at the shed', '2 boxes came while you slept. They are by the door.']])
 })
+
+const shop = () => { const s = bare(1); s.now = 600; s.rentsTaken = 9; s.cash = 50_000; s.store = { open: true, paidUntil: 1e6, name: 'Calm Frog', theme: 'calm', headline: '', claims: [], productId: 'frog', price: 2000, ads: [], made: 0, days: [], reviews: [] }; const tell = vi.fn(); const game = new Game(s); return { s, game, tell, news: createBuyerNews(game, { tell, late: vi.fn() }) } }
+const order = (id: string, productId = 'frog') => ({ id, productId, customer: 'Otto in Graz', price: 2000, cost: 800, at: 600, state: 'pending' as const, trouble: null })
+it('groups store sales into one notice an hour', () => {
+  const { s, game, tell } = shop(); const emit = (id: string, p?: string) => { s.sales.push(order(id, p)); (game as unknown as { emit(e: object): void }).emit({ type: 'storeSale', saleId: id }) }
+  for (const id of ['a', 'b', 'c', 'd']) { emit(id); game.advance(10) } expect(tell).not.toHaveBeenCalled(); game.advance(20); expect(tell.mock.calls).toEqual([['4 strangers bought something', '4 × plush frog, from Calm Frog.']])
+  game.advance(200); expect(tell).toHaveBeenCalledOnce(); emit('e'); emit('f', 'fan'); game.advance(60); expect(tell.mock.calls[1]).toEqual(['2 strangers bought something', '1 × plush frog, 1 × pocket fan, from Calm Frog.'])
+})
+it('passes on complaints, and says where store money went', () => {
+  const { s, game, tell } = shop(); const t = { at: 605, mood: 'mild' as const, text: 'It arrived. I have questions.', until: 700, state: 'coming' as const, cost: 0 }; s.sales.push({ ...order('a'), state: 'paid', trouble: t }); game.advance(6)
+  expect(tell.mock.calls).toEqual([['Otto in Graz wrote to your store', 'It arrived. I have questions.']]); s.cash = 1000; game.advance(100); expect(tell.mock.calls[1]).toEqual(['$25 gone', 'Calm Frog, refunded by the bank. $15 of it is on the fridge now.'])
+  s.sales.push({ ...order('b'), state: 'paid', trouble: { ...t, state: 'open', until: 9000 } }); s.cash = 5000; game.dispatch({ type: 'answerComplaint', saleId: 'b', move: 'refund' }); expect(tell).toHaveBeenCalledTimes(2)
+})
+it('sums the night up in one go', () => {
+  const { s, game, tell, news } = shop(); s.now = 1300; s.sales.push(order('a'), { ...order('b'), state: 'paid', trouble: { at: 1500, mood: 'mild', text: '', until: 5000, state: 'coming', cost: 0 } }); (game as unknown as { emit(e: object): void }).emit({ type: 'storeSale', saleId: 'a' }); game.dispatch({ type: 'sleep', force: true }); expect(tell).not.toHaveBeenCalled()
+  news.awake(); expect(tell.mock.calls).toEqual([['Calm Frog, while you slept', '1 stranger bought something. It paid you $12. 1 person wrote to complain.']])
+})

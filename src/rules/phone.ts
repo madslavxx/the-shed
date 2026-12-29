@@ -3,7 +3,9 @@ import { drivewayName, PLACES } from '../content/places'
 import { DAY, whenLabel } from './clock'
 import { nextRent } from './debt'
 import { dealOf } from './meetups'
+import { openComplaints } from './complaints'
 import { money } from './money'
+import { pendingPay } from './store'
 import type { GameState } from './types'
 
 export interface PhoneScreen {
@@ -30,6 +32,9 @@ export function phoneScreen(s: Readonly<GameState>): PhoneScreen {
   for (const o of s.orders) if (o.state === 'sent') waitingOn.push(`${money(o.price)} for the ${nameOf(o.typeId)} arrives ${whenLabel(s.now, o.payAt ?? s.now)}.`)
   for (const d of s.deliveries) if (d.state === 'outside') waitingOn.push(`A box is outside your shed: ${d.count} × ${nameOf(d.productId)}.`)
   for (const d of s.deliveries) if (d.state === 'coming') waitingOn.push(`A box arrives ${whenLabel(s.now, d.arrivesAt)}: ${d.count} × ${nameOf(d.productId)}.`)
+  for (const x of openComplaints(s)) waitingOn.push(`${x.customer} wants an answer from your store by ${whenLabel(s.now, x.trouble.until)}. It is on the computer.`)
+  const pay = pendingPay(s)
+  if (pay.amount) waitingOn.push(`Your store ${pay.amount > 0 ? `pays you ${money(pay.amount)}` : `takes ${money(-pay.amount)} from you`} ${whenLabel(s.now, pay.at)}.`)
   const rent = nextRent(s)
   return { today, waitingOn, texts: s.texts, rent: `${s.owed ? `You owe your parents ${money(s.owed)}. ` : ''}Rent is ${money(rent.amount)}, ${whenLabel(s.now, rent.at)}.` }
 }

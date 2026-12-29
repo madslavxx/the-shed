@@ -29,6 +29,17 @@ const NAG: [Note['from'], string][] = [
   ['Mom', 'I am not upset. I am laminating.'],
   ['Dad', 'You still owe us. I have started charging the bin rent too. It pays on time.'],
 ]
+/** One from each of them about the boxes, and one about the store. */
+const NEWS: Record<'box' | 'store', [Note['from'], number, string][]> = {
+  box: [
+    ['Mom', 60, 'A man left a box by your shed. He took a photo of it and then a photo of me. Is this your job now?'],
+    ['Dad', 26 * 60, 'Another day, another box. I have measured one. It would make a good shed for the shed.'],
+  ],
+  store: [
+    ['Mom', 90, 'I looked at your store. It is very calm. I could not tell what it was for. I am proud of you.'],
+    ['Dad', 27 * 60, 'Explain the store to me again. They pay you, you do not have it, and it still arrives? In my day that was called weather.'],
+  ],
+}
 const once = <X>(list: X[], i: number): X => list[i % list.length]!
 
 /** Every text there could be by now. */
@@ -43,6 +54,8 @@ export function notesFor(s: Readonly<GameState>): Note[] {
     if (week < s.rentsTaken) notes.push({ at: due + 20, flag: `paid:${week}`, from: 'Dad', text: s.flags[`short:${week}`] ? SHORT : once(PAID, week) })
   }
   for (const f of Object.keys(s.flags)) {
+    const news = /^first(box|store):(\d+)$/.exec(f)
+    if (news) NEWS[news[1] as 'box' | 'store'].forEach(([from, after, text], i) => notes.push({ at: Number(news[2]) + after, flag: `${news[1]}Said:${i}`, from, text }))
     if (!f.startsWith('bikeBack:')) continue
     const at = Number(f.slice(9)) + 120
     notes.push({ at, flag: `bikeSaid:${at}`, from: 'Dad', text: 'I put your bike back. We do not need to talk about where it was.' })

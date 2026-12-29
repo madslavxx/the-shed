@@ -3,6 +3,7 @@ import { T } from '../../../content/tuning'
 import { nextRent } from '../../../rules/debt'
 import { clockOf, whenLabel } from '../../../rules/clock'
 import { money } from '../../../rules/money'
+import { pendingPay } from '../../../rules/store'
 import type { GameState } from '../../../rules/types'
 import { goalProgress, netWorth } from '../../../rules/worth'
 import { mountApp } from '../../appRoot'
@@ -32,6 +33,7 @@ function Graph({ s }: { s: Readonly<GameState> }) {
 function View({ s }: { s: Readonly<GameState> }) {
   const w = netWorth(s)
   const rent = nextRent(s)
+  const pay = pendingPay(s)
   const done = Math.round(goalProgress(s) * 100)
   return (
     <div class="sm">
@@ -42,9 +44,11 @@ function View({ s }: { s: Readonly<GameState> }) {
         <div><dt>Stock, at what you paid</dt><dd>{money(w.stock)}</dd></div>
         {w.coming > 0 && <div><dt>On its way</dt><dd>{money(w.coming)}</dd></div>}
         {w.owed > 0 && <div class="owed"><dt>Owed to your parents</dt><dd>{money(-w.owed)}</dd></div>}
+        {s.store && <div class={s.store.made < 0 ? 'owed' : ''}><dt>The store, all in</dt><dd>{money(s.store.made)}</dd></div>}
         <div><dt>Things sold</dt><dd>{s.stats.sold}</dd></div>
         <div><dt>Made from sales</dt><dd>{money(s.stats.earned)}</dd></div>
       </dl>
+      {pay.amount !== 0 && <p class="rent">Your store {pay.amount > 0 ? `has ${money(pay.amount)} more` : `takes ${money(-pay.amount)}`} {whenLabel(s.now, pay.at)}. It counts when it arrives.</p>}
       <p class="rent">Rent is {money(rent.amount)}, {whenLabel(s.now, rent.at)}.</p>
       {w.owed > 0 && <>
         <h2>On the fridge</h2>

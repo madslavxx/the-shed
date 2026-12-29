@@ -201,7 +201,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
       arrived = ''
     }
     if (e.type === 'itemMoved' || e.type === 'sold' || e.type === 'loaded') showHeld()
-    if (e.type === 'sold' || e.type === 'dayStarted') save()
+    if (e.type === 'sold' || e.type === 'dayStarted' || ((e.type === 'storePaid' || e.type === 'charged' || e.type === 'complaint') && !game.sleeping)) save()
     if (e.type === 'sold') photos.forget(e.itemId)
     if (e.type === 'dayStarted' && e.passedOut) void passOut()
   })

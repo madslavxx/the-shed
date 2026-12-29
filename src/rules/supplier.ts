@@ -93,6 +93,7 @@ export function deliveriesMinute({ s, emit }: Ctx): void {
   for (const d of s.deliveries) {
     if (d.state !== 'coming' || s.now < d.arrivesAt) continue
     d.state = 'outside'
+    if (!s.flags.boxCame) { s.flags.boxCame = true; s.flags[`firstbox:${s.now}`] = true }
     emit({ type: 'boxArrived', deliveryId: d.id })
   }
 }

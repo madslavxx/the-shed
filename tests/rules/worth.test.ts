@@ -37,7 +37,7 @@ it('shows the first guru pop-up after the first sale, then at most one per game 
   expect(second.index).toBe(1)
   for (let day = 0; day < 20; day++) { const p = nextPopup(s)!; expect(GURU_ADS[p.index]).toBeDefined(); g.dispatch({ type: 'flag', name: p.flag }); s.now += 1440 }
 })
-it('has eight different adverts', () => { expect(new Set(GURU_ADS.map(a => a.title)).size).toBe(8) })
+it('has twelve different adverts', () => { expect(new Set(GURU_ADS.map(a => a.title)).size).toBe(12) })
 
 it('can swap in another game while everything keeps listening', () => {
   const g = new Game(newGame(1)); const seen: string[] = []
@@ -46,4 +46,9 @@ it('can swap in another game while everything keeps listening', () => {
   g.load(other)
   expect(seen).toEqual(['loaded']); expect(g.state.cash).toBe(99)
   g.advance(3); expect(other.now).toBe(483)
+})
+it('has Chad sell you dropshipping only once you can do it', () => {
+  const s = newGame(1); s.stats.sold = 1; const seen = (n: number) => { const all: number[] = []; for (let i = 0; i < n; i++) { const p = nextPopup(s)!; all.push(p.index); s.flags[p.flag] = true; s.now += 1440 } return all }
+  expect(Math.max(...seen(9))).toBeLessThan(8); s.flags.openedBox = true; s.stats.earned = 15_000; const after = seen(10)
+  expect(new Set(after.filter(i => i >= 8))).toEqual(new Set([8, 9, 10, 11])); expect(after.some(i => i < 8)).toBe(true); expect(GURU_ADS).toHaveLength(12)
 })

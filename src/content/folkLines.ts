@@ -1,3 +1,9 @@
+/** What the keepers say second, once boxes have started arriving at the shed. */
+export const BOX_LINES: Partial<Record<Who, readonly string[]>> = {
+  thrift: ['I hear you get boxes now. New things. We do not say that word in here. The coats can hear.', 'Somebody donated a box yesterday. Just the box. I thought of you.'],
+  post: ['Your boxes do not come through me. They come by van, at night, from a man called Steve. I have feelings about Steve.', 'A parcel for the shed went past my window. It did not stop. It did not even slow down.'],
+}
+
 /** What people say when they have nothing to say about you. */
 export const JOKES = {
   thrift: [

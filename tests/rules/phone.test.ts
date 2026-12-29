@@ -56,3 +56,9 @@ it('lists boxes on their way and boxes at the door', () => {
   s.deliveries.push(d, { ...d, id: 'e', productId: 'frog', count: 1, arrivesAt: 600, state: 'outside' })
   expect(phoneScreen(s).waitingOn).toEqual(['A box is outside your shed: 1 × plush frog.', 'A box arrives tomorrow at 9:00 AM: 10 × pocket fan.'])
 })
+it('lists store money and complaints, each with a time', () => {
+  const s = bare(); s.now = 700; const x = { id: 'a', productId: 'frog', customer: 'Otto in Graz', price: 3000, cost: 800, at: 0, state: 'pending' as const, trouble: null }
+  s.sales.push(x, { ...x, id: 'b', state: 'paid', trouble: { at: 1, mood: 'mild', text: '', until: 1300, state: 'open', cost: 0 } })
+  expect(phoneScreen(s).waitingOn).toEqual(['Otto in Graz wants an answer from your store by 9:40 PM. It is on the computer.', 'Your store pays you $22 tomorrow at 6:00 AM.'])
+  s.sales[0]!.price = 300; expect(phoneScreen(s).waitingOn[1]).toBe('Your store takes $5 from you tomorrow at 6:00 AM.')
+})
