@@ -1,9 +1,10 @@
 import { render, type VNode } from 'preact'
-import { type Mesh, PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three'
+import { Box3, type Mesh, PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three'
 import { createApps } from './computer/apps'
 import { createDesktop } from './computer/desktop'
 import { createComputerScreen } from './computer/screen'
 import { itemType } from './content/itemTypes'
+import { DAD_NOTE } from './content/notes'
 import { T } from './content/tuning'
 import { createLoop } from './platform/loop'
 import { createSettings } from './platform/settings'
@@ -11,6 +12,7 @@ import { createStorage } from './platform/storage'
 import { clockOf } from './rules/clock'
 import { Game, newGame } from './rules/game'
 import { dealOf } from './rules/meetups'
+import { dueNote, objective } from './rules/objective'
 import type { Item } from './rules/types'
 import { nextPopup } from './rules/worth'
 import { showBurst } from './ui/burst'
@@ -19,6 +21,7 @@ import { Dialog } from './ui/dialog'
 import { createHud } from './ui/hud'
 import { Pause } from './ui/pause'
 import { sound } from './ui/sound'
+import { Title } from './ui/title'
 import { Viewfinder } from './ui/viewfinder'
 import { createBuyers } from './world/buyers'
 import { createCameraMove } from './world/cameraMove'
@@ -40,7 +43,9 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   const storage = createStorage()
   const settings = createSettings()
   const fresh = () => newGame((Math.random() * 2 ** 31) | 0)
-  const game = new Game(fresh())
+  const saved = storage.load()
+  // Behind the title it is just after dawn. Playing swaps in a real game.
+  const game = new Game({ ...fresh(), now: 385 })
   const comic = createComicRenderer(canvas)
   const scene = new Scene()
   const camera = new PerspectiveCamera(FOV, 1, 0.06, 400)
@@ -132,7 +137,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   const yard = createYard(scene, game, {
     computer: () => { void sitDown() },
     bed: () => sleep(),
-    note: () => ask('Free chair at the curb. Rent is due Friday.\n\nLove, Dad', 'OK', undefined, undefined, true),
+    note: () => ask(DAD_NOTE, 'OK', undefined, undefined, true),
     item: pickUp,
   })
   game.on(e => {
@@ -178,9 +183,9 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     talkTo(talking.id)
   }
   /** Tells you something wherever you happen to be looking. */
-  const tell = (title: string, text: string) => {
+  const tell = (title: string, text: string, seconds = 6) => {
     if (settled) desktop.notify({ title, text })
-    else hud.toast(`${title} ${text}`, 6)
+    else hud.toast(`${title} ${text}`, seconds)
     sound.ding()
   }
   game.on(e => {
@@ -324,7 +329,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   })
   input.onMode(mode => {
     if (mode === 'paused') lowerCamera(null)
-    if (mode === 'paused') show(<Pause onResume={() => { show(null); input.setMode('walk') }} />)
+    if (mode === 'paused') show(<Pause settings={settings} onQuit={storage.works ? () => { save(); location.reload() } : undefined} onResume={() => { show(null); input.setMode('walk') }} />)
   })
 
   const passOut = async () => {
@@ -368,6 +373,10 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
       camera.updateMatrixWorld()
       if (held) held.model.quaternion.slerp(sway.setFromAxisAngle(new Vector3(0, 1, 0), 0.45 + Math.sin(walked * 2.2) * 0.05), 0.2)
     }
+    if (!busy && (mode === 'walk' || mode === 'computer')) {
+      const note = dueNote(s)
+      if (note) { game.dispatch({ type: 'flag', name: note.flag }); tell(`Text from ${note.from}:`, note.text, 10) }
+    }
     move.step(dt)
     if (mode !== 'paused') buyers.update(dt, camera.position, mode === 'talk')
     target = mode === 'walk' && !busy ? pickTarget(camera, [...yard.targets(), ...buyers.targets()]) : null
@@ -377,6 +386,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     const pockets = s.items.filter(i => i.where.at === 'pockets').length
     const targetIsItem = !!target && s.items.some(i => i.id === target!.id)
     hud.set({
+      objective: objective(s),
       show: mode === 'walk' || mode === 'talk', cash: s.cash, time: `${clock.weekday.slice(0, 3)} ${clock.label}`, dot: mode === 'walk',
       prompt: mode !== 'walk' || busy ? '' : target && !(item && targetIsItem) ? target.prompt : item ? `[E] Put down ${itemType(item.typeId).name}` : '',
       pockets: pockets ? `Pockets ${pockets}/${T.POCKETS}  [Q] take out` : '',
@@ -385,7 +395,46 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     comic.render(scene, camera)
   }).start()
 
-  show(<div class="cover"><button class="btn" onClick={() => { playing = true; show(null); input.setMode('walk'); resume() }}>Play</button></div>)
+  // ---- The title
+  const begin = (state: Game['state']) => {
+    game.load(state)
+    playing = true
+    save()
+    show(null)
+    input.setMode('walk')
+    resume()
+  }
+  camera.position.set(-3.6, 1.7, 8.4)
+  camera.lookAt(-1.9, 1.75, 0)
+  show(<Title saved={saved} saving={storage.works} problem={storage.loadProblem} settings={settings}
+    onPlay={() => begin(fresh())} onContinue={() => { if (saved) begin(saved) }} />)
 
-  return { game, input, camera, yard, buyers, photos, desktop, storage, place(p: Partial<PlayerState>) { me = { ...me, ...p } } }
+  return {
+    game, input, camera, yard, buyers, photos, desktop, storage,
+    place(p: Partial<PlayerState>) { me = { ...me, ...p } },
+    /** For tests: lets time pass. */
+    skip(minutes: number) { game.advance(minutes) },
+    /** For tests: stands you in front of something, looking at it. */
+    look(id: string): boolean {
+      const targets = [...yard.targets(), ...buyers.targets()]
+      const found = targets.find(t => t.id === id)
+      if (!found) return false
+      const middle = new Box3().setFromObject(found.object).getCenter(new Vector3())
+      const probe = new PerspectiveCamera(FOV, 1, 0.06, 50)
+      for (const away of [1.5, 1.2, 1.8, 0.9]) {
+        for (let a = 0; a < 16; a++) {
+          const x = middle.x + Math.sin((a / 8) * Math.PI) * away
+          const z = middle.z + Math.cos((a / 8) * Math.PI) * away
+          if (yard.walls.some(w => x > w.minX - 0.35 && x < w.maxX + 0.35 && z > w.minZ - 0.35 && z < w.maxZ + 0.35)) continue
+          probe.position.set(x, EYE, z)
+          probe.lookAt(middle)
+          probe.updateMatrixWorld()
+          if (pickTarget(probe, targets)?.id !== id) continue
+          me = { x, z, yaw: Math.atan2(x - middle.x, z - middle.z), pitch: Math.atan2(middle.y - EYE, away) }
+          return true
+        }
+      }
+      return false
+    },
+  }
 }

@@ -73,3 +73,9 @@
 .burst.bad span { color: #ff4b3e; }
 @keyframes burst { 0% { transform: rotate(9deg) scale(.2); } 12% { transform: rotate(-9deg) scale(1.12); } 20%, 75% { transform: rotate(-7deg) scale(1); opacity: 1; } 100% { transform: rotate(-7deg) scale(1.05); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .burst span, .talk .speech { animation: none; } }
+
+.title { position: absolute; inset: 0; padding: 7vh 6vw; pointer-events: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 20px; box-sizing: border-box; }
+.title h1 { font-size: min(17vw, 170px); -webkit-text-stroke-width: 14px; color: var(--yellow); transform: rotate(-3deg); transform-origin: 0 50%; margin-bottom: 6px; }
+.title .menu { display: grid; gap: 16px; justify-items: start; } #ui .title .menu .btn { font-size: 26px; min-width: 190px; }
+.title .resume { display: flex; gap: 16px; align-items: center; } .title p { margin: 0; max-width: 520px; }
+.box.sm { width: 420px; max-width: none; }
