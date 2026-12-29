@@ -9,12 +9,11 @@ import { roomFor } from './items'
 import { closeListing, fill, rating } from './listings'
 import { money, wholeDollars } from './money'
 import { remember } from './people'
+import { lieIn, noticed } from './shipping'
 import {
-  type Action, type Cents, type Condition, type Ctx, type GameState, type Item, type Listing, type Meetup, no, OK, type Result,
+  type Action, type Cents, type Ctx, type GameState, type Item, type Listing, type Meetup, no, OK, type Result,
   type Review, type Thread, type Where,
 } from './types'
-
-const STEPS: Condition[] = ['junk', 'worn', 'good', 'likeNew']
 
 interface Deal { m: Meetup; t: Thread; listing: Listing; item: Item | undefined; name: string }
 
@@ -90,8 +89,7 @@ export function talk(ctx: Ctx, a: Extract<Action, { type: 'talk' }>): Result {
   if (!d.item || !withYou(s, d.item.id, d.m.place)) return no('Go and get it first.')
   d.m.state = 'talking'
 
-  const gap = d.listing.tone === 'lying' ? STEPS.length - 1 - STEPS.indexOf(d.item.condition) : 0
-  if (gap > 0 && rng.chance(gap === 1 ? T.CATCH_SMALL_LIE : T.CATCH_BIG_LIE)) {
+  if (noticed(ctx, lieIn(d.listing, d.item))) {
     d.item.caught++
     speak(ctx, d, MEET.caught, d.m.price)
     review(ctx, d, 1, MEET.reviews.bad)

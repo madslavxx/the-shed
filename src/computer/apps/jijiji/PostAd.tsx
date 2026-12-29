@@ -1,5 +1,6 @@
 import { CONDITION_NAMES, itemType } from '../../../content/itemTypes'
-import { isActive, marketAds, parsePrice } from '../../../rules/listings'
+import { sellerAds } from '../../../rules/buying'
+import { isActive, parsePrice } from '../../../rules/listings'
 import { money } from '../../../rules/money'
 import type { Tone } from '../../../rules/types'
 import { type PageProps, Picture, Problem } from './parts'
@@ -39,7 +40,7 @@ export function PostAd({ ctx, deps, go, draft, setDraft }: PageProps & { draft: 
           <Picture image={photo?.image ?? null} title={type.name} />
           <p class="tip">{photo ? 'Not happy with it? Take another. The newest one is used.' : 'Put it down somewhere, look at it and press F. Ads without a photo get fewer replies.'}</p>
           <p class="tip">Condition: {CONDITION_NAMES[item.condition]}</p>
-          <p class="tip">Other people are asking {marketAds(state).filter(a => a.typeId === item.typeId).map(a => money(a.price)).join(', ')}.</p>
+          <p class="tip">Other people are asking {sellerAds(state).filter(a => a.typeId === item.typeId).map(a => `${money(a.price)} (${CONDITION_NAMES[a.claims].toLowerCase()})`).join(', ') || 'nothing today'}.</p>
           {draft.problem && <Problem>{draft.problem}</Problem>}
           <button class="go" type="submit">Post ad</button>
         </div>

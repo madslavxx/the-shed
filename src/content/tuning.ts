@@ -34,6 +34,13 @@ export const T = {
 
   THREAD_LIFE: 1440,
 
+  SELLER_LIES: 0.25,
+  DEALS_AT_ONCE: 3,
+  POSTAGE: { small: 600, medium: 1400 },
+  SHIP_WITHIN: 2880,
+  PAY_AFTER: 2880,
+  SHIP_RATE: 0.12,
+
   WARN_BEFORE: 180,
   BUYER_WAITS: 180,
   GAS_NOTICE: 180,

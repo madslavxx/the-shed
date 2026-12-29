@@ -22,6 +22,7 @@ export function adNotes(s: Readonly<GameState>, l: Listing): string[] {
   if (s.now % DAY < T.REPLIES_FROM && s.flags.firstReply) return ['It is the middle of the night. Nobody writes before 7 AM.']
   const wrong: string[] = []
   if (l.price > perceivedValue(item, l.tone) * T.PRICE_PUTS_OFF) wrong.push('People open it, see the price and leave.')
+  if (l.ships && l.price > perceivedValue(item, l.tone)) wrong.push('Too dear for anyone to order by post without seeing it.')
   if (!l.photo) wrong.push('No photo. People assume the worst.')
   else if (l.photoScore < T.PHOTO_USELESS) wrong.push('Nobody can tell what is in the photo.')
   if (l.tone === 'lying' && item.caught) wrong.push('Someone already caught this lie. Word gets around.')

@@ -94,9 +94,11 @@ export interface Purchase {
   condition: Condition
   title: string
   seller: string
+  /** What they want now. Comes down as you haggle. */
   asking: Cents
   /** The least they would take. Never shown. */
   lowest: Cents
+  /** What you last offered, and what you will pay once agreed. */
   offer: Cents
   patience: number
   messages: Message[]
@@ -167,7 +169,7 @@ export type Action =
   | { type: 'sleep'; force?: boolean }
   | { type: 'pickUp'; itemId: string }
   | { type: 'putDown'; itemId: string; zone: 'shed' | 'yard'; x: number; z: number; yaw: number }
-  | { type: 'postListing'; itemId: string; tone: Tone; title: string; price: Cents; photo: string | null; photoScore: number }
+  | { type: 'postListing'; itemId: string; tone: Tone; title: string; price: Cents; photo: string | null; photoScore: number; ships?: boolean }
   | { type: 'removeListing'; listingId: string }
   | { type: 'reply'; threadId: string; move: 'accept' | 'hold' | 'ignore' | 'counter'; price?: Cents }
   | { type: 'chooseSlot'; threadId: string; at: number }
@@ -177,6 +179,12 @@ export type Action =
   | { type: 'flag'; name: string }
   | { type: 'buyThrift'; index: number }
   | { type: 'pawn'; itemId: string }
+  | { type: 'askSeller'; key: string; offer: Cents }
+  | { type: 'answerSeller'; purchaseId: string; move: 'raise' | 'agree' | 'drop'; offer?: Cents }
+  | { type: 'readSeller'; purchaseId: string }
+  | { type: 'collect'; purchaseId: string }
+  | { type: 'walkAway'; purchaseId: string }
+  | { type: 'ship'; orderId: string }
   | { type: 'strap' }
   | { type: 'unstrap' }
   | { type: 'parkBike'; x: number; z: number; yaw: number }
@@ -200,6 +208,8 @@ export type GameEvent =
   | { type: 'buyerNotComing'; meetupId: string }
   /** `got`: the id of what a trader gave you instead of money. */
   | { type: 'sold'; meetupId: string; itemId: string; price: Cents; got: string | null }
+  | { type: 'sellerAnswered'; purchaseId: string }
+  | { type: 'orderPlaced' | 'orderPaid' | 'orderRefunded' | 'orderCancelled'; orderId: string }
   | { type: 'charged'; amount: Cents; short: Cents; why: string }
   | { type: 'debtCleared' }
   | { type: 'meetupMissed'; meetupId: string }

@@ -1,12 +1,11 @@
 import { ITEM_TYPES, itemType } from '../content/itemTypes'
-import { LINES, MARKET_SUFFIX } from '../content/lines'
+import { LINES } from '../content/lines'
 import { T } from '../content/tuning'
 import { DAY } from './clock'
 import { makeBuyer, openingOffer } from './haggle'
 import { greeting, pickPerson } from './people'
 import { trueValue } from './items'
-import { money, wholeDollars } from './money'
-import { Rng } from './rng'
+import { money } from './money'
 import {
   type Action, type Cents, type Condition, type Ctx, type GameState, type Item, type Listing, no, OK, type Result, type Thread, type Tone,
 } from './types'
@@ -45,9 +44,10 @@ export function postListing({ s, id }: Ctx, a: Extract<Action, { type: 'postList
   if (item.where.at === 'curb') return no('Pick it up first.')
   if (s.listings.some(l => l.itemId === item.id && isActive(l))) return no('That is already listed.')
   if (!validPrice(a.price)) return no('Enter a price like 40 or 39.99.')
+  if (a.ships && itemType(item.typeId).size === 'bulky') return no('That is too big to post.')
   s.listings.push({
     id: id('l'), itemId: item.id, photo: a.photo, photoScore: a.photo ? Math.max(0, Math.min(1, a.photoScore)) : 0,
-    tone: a.tone, title: a.title.trim().slice(0, 60) || itemType(item.typeId).name, price: a.price, postedAt: s.now, status: 'live', ships: false,
+    tone: a.tone, title: a.title.trim().slice(0, 60) || itemType(item.typeId).name, price: a.price, postedAt: s.now, status: 'live', ships: a.ships ?? false,
   })
   return OK
 }
@@ -150,18 +150,4 @@ export function listingsMinute(ctx: Ctx): void {
       openThread(ctx, l, item, false)
     }
   }
-}
-
-export interface MarketAd { typeId: string; title: string; price: Cents }
-
-/** Other people's ads for the same kinds of thing: the honest way to learn what something goes for. */
-export function marketAds(s: Readonly<GameState>): MarketAd[] {
-  const day = Math.floor(s.now / DAY)
-  return ITEM_TYPES.flatMap((t, n) => {
-    const rng = new Rng({ rng: (s.seed * 31 + day * 7919 + n * 104729) >>> 0 })
-    // One from each third of the range, so the three always differ.
-    return [0.7, 0.95, 1.2].map(low => ({
-      typeId: t.id, title: `${t.name}, ${rng.pick(MARKET_SUFFIX)}`, price: wholeDollars(t.value * (low + rng.range(0, 0.2))),
-    }))
-  })
 }

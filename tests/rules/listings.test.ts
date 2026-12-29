@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { itemType } from '../../src/content/itemTypes'
-import { marketAds, parsePrice, perceivedValue, rating } from '../../src/rules/listings'
+import { parsePrice, perceivedValue, rating } from '../../src/rules/listings'
 import type { Tone } from '../../src/rules/types'
 import { bare, Game, give, mean, post, shed } from './helpers'
 
@@ -96,25 +95,6 @@ describe('replies', () => {
       g.dispatch(post(i.id, 1500)); g.advance(900)
       for (const t of s.threads) expect(t.messages.map(m => m.text).join(' ')).not.toMatch(/[{}]|undefined|NaN/)
     }
-  })
-})
-
-describe('other people’s ads', () => {
-  it('shows three per type, near but not exactly the value, and the same all day', () => {
-    const s = bare(3); const g = new Game(s)
-    const ads = marketAds(s)
-    for (const id of new Set(ads.map(a => a.typeId))) {
-      const mine = ads.filter(a => a.typeId === id)
-      const value = itemType(id).value
-      expect(mine).toHaveLength(3)
-      for (const a of mine) {
-        expect(a.price).toBeGreaterThanOrEqual(0.7 * value - 100)
-        expect(a.price).toBeLessThanOrEqual(1.4 * value + 100)
-      }
-      expect(new Set(mine.map(a => a.price)).size).toBeGreaterThan(1)
-    }
-    g.advance(300)
-    expect(marketAds(s)).toEqual(ads)
   })
 })
 

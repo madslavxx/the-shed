@@ -3,10 +3,11 @@ import { T } from '../content/tuning'
 import { clockOf } from './clock'
 import type { Cents, GameState } from './types'
 
-/** Stock counts at what you paid. Its real value is never shown anywhere. */
-export function netWorth(s: Readonly<GameState>): { cash: Cents; stock: Cents; owed: Cents; total: Cents } {
+/** `coming` is money on its way for parcels. Stock counts at what you paid. Its real value is never shown anywhere. */
+export function netWorth(s: Readonly<GameState>): { cash: Cents; stock: Cents; coming: Cents; owed: Cents; total: Cents } {
   const stock = s.items.reduce((sum, i) => (i.where.at === 'curb' ? sum : sum + i.paid), 0)
-  return { cash: s.cash, stock, owed: s.owed, total: s.cash + stock - s.owed }
+  const coming = s.orders.reduce((sum, o) => (o.state === 'sent' ? sum + o.price : sum), 0)
+  return { cash: s.cash, stock, coming, owed: s.owed, total: s.cash + stock + coming - s.owed }
 }
 
 /** How close cash alone is to the apartment, 0 to 1. */

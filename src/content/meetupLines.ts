@@ -69,6 +69,12 @@ export const MEET = {
       'We talked for a long time. I did. Five stars.',
     ],
     cutOff: ['The {item} is OK. I was in the middle of a sentence.', 'Took the money and left. I had more to say.'],
+    posted: [
+      'Arrived in one piece. The {item}, not me.',
+      'Fast postage. The {item} was wrapped in a T-shirt. I am wearing the T-shirt.',
+      'Exactly as described. I live alone, so nobody can argue.',
+    ],
+    neverPosted: ['Never posted it. I check the porch every day. The porch is empty.', 'I built a shelf for that {item}.'],
     fine: [
       'It is OK. The ad used a lot of adjectives.',
       'The {item} is fine. I was promised a transformation.',

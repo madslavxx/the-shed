@@ -4,6 +4,8 @@ import { clockOf, DAY } from './clock'
 import { payDebt, rentMinute } from './debt'
 import { buyThrift, pawn, refreshThrift } from './shops'
 import { parkBike, returnBike, strap, unstrap } from './bike'
+import { answerSeller, askSeller, buyingMinute, collect, readSeller, walkAway } from './buying'
+import { ship, shippingMinute } from './shipping'
 import { chooseSlot, readThread, reply, threadsMinute } from './haggle'
 import { firstCurb, pickUp, putDown, refreshCurb } from './items'
 import { listingsMinute, postListing, removeListing } from './listings'
@@ -75,6 +77,12 @@ export class Game {
       case 'flag': this.ctx.s.flags[a.name] = true; return OK
       case 'buyThrift': return buyThrift(this.ctx, a)
       case 'pawn': return pawn(this.ctx, a)
+      case 'askSeller': return askSeller(this.ctx, a)
+      case 'answerSeller': return answerSeller(this.ctx, a)
+      case 'readSeller': return readSeller(this.ctx, a)
+      case 'collect': return collect(this.ctx, a)
+      case 'walkAway': return walkAway(this.ctx, a)
+      case 'ship': return ship(this.ctx, a)
       case 'strap': return strap(this.ctx)
       case 'unstrap': return unstrap(this.ctx)
       case 'parkBike': return parkBike(this.ctx, a)
@@ -104,6 +112,8 @@ export class Game {
     listingsMinute(this.ctx)
     threadsMinute(this.ctx)
     meetupsMinute(this.ctx)
+    buyingMinute(this.ctx)
+    shippingMinute(this.ctx)
     emit({ type: 'minutePassed' })
     if (!this.asleep && s.now % DAY === T.PASS_OUT) this.sleepUntil(T.LATE_WAKE, true)
   }

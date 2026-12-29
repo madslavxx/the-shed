@@ -3,7 +3,7 @@ import { BACKGROUND_ADS } from '../../../content/backgroundAds'
 import { PEOPLE } from '../../../content/buyers'
 import { itemType } from '../../../content/itemTypes'
 import { DAY } from '../../../rules/clock'
-import { marketAds } from '../../../rules/listings'
+import { sellerAds } from '../../../rules/buying'
 import { money } from '../../../rules/money'
 import { AdPage } from './AdPage'
 import { type PageProps, Picture } from './parts'
@@ -21,7 +21,7 @@ export function Browse({ ctx, deps, search }: PageProps & { search: string }) {
   const { state } = ctx.game
   const day = Math.floor(state.now / DAY)
   const ads = useMemo<ShownAd[]>(() => {
-    const similar = marketAds(state).map((a, i): ShownAd => {
+    const similar = sellerAds(state).map((a, i): ShownAd => {
       const t = itemType(a.typeId)
       return {
         key: `m${i}`, title: a.title, price: a.price, category: t.category, image: deps.pictureOf(a.typeId),

@@ -11,3 +11,9 @@ export const PEOPLE: Known[] = [
   ...p('trader', 'Lou', 'Oksana', 'Phil'),
   ...p('oversharer', 'Deb', 'Tammy', 'Cheryl', 'Bev'),
 ]
+
+/** People who order by post. Nobody in Middling has met them. */
+export const OUT_OF_TOWN = [
+  'Dale in Dunmore', 'Mrs. Pike', 'R. Fontaine', 'A dentist in Utah', 'Glenda, by the lake', 'Someone called Ace', 'The Hendersons',
+  'Pat from the internet', 'Dr. Lemon', 'Two brothers in Ohio', 'Winnie', 'A Mr. Smith, allegedly',
+]

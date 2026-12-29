@@ -97,6 +97,17 @@ export function reply(ctx: Ctx, a: Extract<Action, { type: 'reply' }>): Result {
   return OK
 }
 
+/** Lets everyone else asking about an ad down. */
+export function sorryItIsSold({ s, rng }: Pick<Ctx, 's' | 'rng'>, listingId: string, except?: Thread): void {
+  for (const t of s.threads) {
+    if (t === except || t.listingId !== listingId || t.state === 'dead') continue
+    t.state = 'dead'
+    t.pending = null
+    say(s, t, rng.pick(LINES.soldToOther))
+    t.messages.push({ from: 'them', text: rng.pick(LINES.soldReply), at: s.now })
+  }
+}
+
 export function chooseSlot(ctx: Ctx, a: Extract<Action, { type: 'chooseSlot' }>): Result {
   const { s, rng, id, emit } = ctx
   const t = s.threads.find(x => x.id === a.threadId)
@@ -113,13 +124,7 @@ export function chooseSlot(ctx: Ctx, a: Extract<Action, { type: 'chooseSlot' }>)
   const comes = t.buyer.kind !== 'noShow' || !rng.chance(T.NO_SHOW)
   const m = { id: id('m'), threadId: t.id, at: a.at, price: t.agreed, finalOffer: null, state: 'booked' as const, warned: false, line: '', place, comes, extra: 0, heard: 0 }
   s.meetups.push(m)
-  for (const other of s.threads) {
-    if (other === t || other.listingId !== listing.id || other.state === 'dead') continue
-    other.state = 'dead'
-    other.pending = null
-    say(s, other, rng.pick(LINES.soldToOther))
-    other.messages.push({ from: 'them', text: rng.pick(LINES.soldReply), at: s.now })
-  }
+  sorryItIsSold(ctx, listing.id, t)
   emit({ type: 'meetupBooked', meetupId: m.id })
   return OK
 }
