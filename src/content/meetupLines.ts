@@ -13,6 +13,16 @@ export const MEET = {
     'You look exactly like your ad. {price}.',
     'I told my kids I was at the dentist. {price}, quickly.',
   ],
+  trade: [
+    'One {trade}, as promised. I have said goodbye to it.',
+    'Here is the {trade}. Be good to each other.',
+    'Behold. A {trade}. Do not ask where the other one is.',
+  ],
+  chatty: [
+    'Oh it is lovely. {price}, here you go. You know, it reminds me of something.',
+    'There you are! {price}. You have a kind face. Do you have a minute?',
+    'Perfect. {price}. It is funny, seeing one of these again.',
+  ],
   /** Said when they want a little more off. */
   drop: [
     'Hmm. I only brought {offer}. I have more in the car but it is far.',
@@ -53,6 +63,12 @@ export const MEET = {
       'Great {item}. My family has stopped asking questions.',
       'Would buy from this shed again.',
     ],
+    listened: [
+      'Bought a {item} and was HEARD. Best afternoon in years.',
+      'Listened to my whole story. The {item} is fine too.',
+      'We talked for a long time. I did. Five stars.',
+    ],
+    cutOff: ['The {item} is OK. I was in the middle of a sentence.', 'Took the money and left. I had more to say.'],
     fine: [
       'It is OK. The ad used a lot of adjectives.',
       'The {item} is fine. I was promised a transformation.',

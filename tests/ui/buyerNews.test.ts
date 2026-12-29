@@ -19,6 +19,10 @@ it('says when a buyer sets off, arrives and gives up', () => {
   expect(late).not.toHaveBeenCalled()
   game.advance(200); expect(late).toHaveBeenCalledOnce()
 })
+it('says where, and when they are not coming', () => {
+  const { s, game, said } = start(600, 700); Object.assign(s.meetups[0]!, { place: 'gas', comes: false })
+  game.advance(170); expect(said()).toHaveLength(2); expect(said()[0]).toContain('gas station'); expect(said()[1]).toContain('Gary is not coming')
+})
 it('says you slept through someone, and nothing stale, once you are awake', () => {
   const { s, game, news, tell, late, said } = start(1205, 1230)
   game.dispatch({ type: 'sleep', force: true })

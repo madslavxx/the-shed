@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks'
 import { BACKGROUND_ADS } from '../../../content/backgroundAds'
-import { BUYER_NAMES } from '../../../content/buyers'
+import { PEOPLE } from '../../../content/buyers'
 import { itemType } from '../../../content/itemTypes'
 import { DAY } from '../../../rules/clock'
 import { marketAds } from '../../../rules/listings'
@@ -25,7 +25,7 @@ export function Browse({ ctx, deps, search }: PageProps & { search: string }) {
       const t = itemType(a.typeId)
       return {
         key: `m${i}`, title: a.title, price: a.price, category: t.category, image: deps.pictureOf(a.typeId),
-        text: t.blurbs[TONES[(i + day) % 3]!], seller: BUYER_NAMES[(i * 7 + day * 3) % BUYER_NAMES.length]!, stars: 2.5 + ((i * 13 + day) % 25) / 10,
+        text: t.blurbs[TONES[(i + day) % 3]!], seller: PEOPLE[(i * 7 + day * 3) % PEOPLE.length]!.name, stars: 2.5 + ((i * 13 + day) % 25) / 10,
       }
     })
     const jokes = BACKGROUND_ADS.map((a, i): ShownAd => ({ ...a, key: `b${i}`, image: null, stars: a.stars || null }))

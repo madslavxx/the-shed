@@ -3,11 +3,12 @@ import { LINES, MARKET_SUFFIX } from '../content/lines'
 import { T } from '../content/tuning'
 import { DAY } from './clock'
 import { makeBuyer, openingOffer } from './haggle'
+import { greeting, pickPerson } from './people'
 import { trueValue } from './items'
 import { money, wholeDollars } from './money'
 import { Rng } from './rng'
 import {
-  type Action, type BuyerKind, type Cents, type Ctx, type GameState, type Item, type Listing, no, OK, type Result, type Thread, type Tone,
+  type Action, type Cents, type Condition, type Ctx, type GameState, type Item, type Listing, no, OK, type Result, type Thread, type Tone,
 } from './types'
 
 /** Reads what someone typed as a price. Null means it is not one. */
@@ -31,7 +32,10 @@ export function rating(s: Readonly<GameState>): number | null {
   return recent.length ? recent.reduce((sum, r) => sum + r.stars, 0) / recent.length : null
 }
 
-export const fill = (text: string, slots: Record<string, string>) => text.replace(/\{(\w+)\}/g, (_, k: string) => slots[k] ?? '')
+/** Puts words into a line. "a {item}" becomes "an" in front of a vowel. */
+export const fill = (text: string, slots: Record<string, string>) => text
+  .replace(/\b([Aa]) \{(\w+)\}/g, (all, a: string, k: string) => (/^[aeiou]/i.test(slots[k] ?? '') ? `${a}n {${k}}` : all))
+  .replace(/\{(\w+)\}/g, (_, k: string) => slots[k] ?? '')
 
 export const isActive = (l: Listing) => l.status === 'live' || l.status === 'agreed'
 
@@ -71,17 +75,36 @@ export function dropAds(s: GameState, itemId: string): void {
   }
 }
 
-function openThread(ctx: Ctx, l: Listing, item: Item, kind: BuyerKind, first: boolean): void {
+const CONDITIONS = Object.keys(T.CONDITION_FACTOR) as Condition[]
+/** What a trader has in the car: worth a fifth to two and a half times yours, more often the poor end, and sometimes a ham. */
+function tradeFor({ rng }: Ctx, mine: Item): Thread['trade'] {
+  const worth = trueValue(mine)
+  const fits = ITEM_TYPES.filter(t => t.id !== mine.typeId).flatMap(t => CONDITIONS.map(condition => {
+    const thing = { typeId: t.id, condition }
+    return { thing, share: trueValue(thing) / worth }
+  })).filter(x => x.share >= 0.2 && x.share <= 2.5)
+  if (!fits.length) return null
+  const ham = fits.filter(x => x.thing.typeId === 'ham')
+  if (ham.length && rng.chance(0.35)) return rng.pick(ham).thing
+  const aim = 0.2 + 2.3 * rng.next() ** 1.6
+  return rng.pick(fits.sort((a, b) => Math.abs(a.share - aim) - Math.abs(b.share - aim)).slice(0, 5)).thing
+}
+
+function openThread(ctx: Ctx, l: Listing, item: Item, first: boolean): void {
   const { s, rng, id, emit } = ctx
-  const buyer = makeBuyer(ctx, kind, perceivedValue(item, l.tone))
+  const buyer = makeBuyer(ctx, pickPerson(ctx, first), perceivedValue(item, l.tone))
   if (first) buyer.max = Math.max(500, buyer.max)
-  const offer = openingOffer(ctx, buyer, l)
-  const text = fill(rng.pick(kind === 'ordinary' ? LINES.openOrdinary : LINES.openLowball), {
-    offer: money(offer), item: itemType(item.typeId).name.toLowerCase(),
+  const trade = buyer.kind === 'trader' ? tradeFor(ctx, item) : null
+  const offer = trade ? 0 : openingOffer(ctx, buyer, l, rating(s) ?? 3)
+  const lines = trade ? LINES.openTrade : buyer.kind === 'lowballer' ? LINES.openLowball : buyer.kind === 'noShow' ? LINES.openEager
+    : buyer.kind === 'oversharer' ? LINES.openChatty : LINES.openOrdinary
+  const opening = fill(rng.pick(lines), {
+    offer: money(offer), item: itemType(item.typeId).name.toLowerCase(), trade: trade ? itemType(trade.typeId).name.toLowerCase() : '',
   })
+  const text = [greeting(s, buyer.name), opening].filter(Boolean).join(' ')
   const t: Thread = {
     id: id('t'), listingId: l.id, buyer, messages: [{ from: 'them', text, at: s.now }], offer, agreed: null, slots: [],
-    state: 'open', unread: true, pending: null, trade: null,
+    state: 'open', unread: true, pending: null, trade,
   }
   s.threads.push(t)
   emit({ type: 'threadOpened', threadId: t.id })
@@ -90,7 +113,7 @@ function openThread(ctx: Ctx, l: Listing, item: Item, kind: BuyerKind, first: bo
 function mock(ctx: Ctx, l: Listing, item: Item): void {
   const { s, rng, id, emit } = ctx
   const t: Thread = {
-    id: id('t'), listingId: l.id, buyer: makeBuyer(ctx, 'ordinary', perceivedValue(item, l.tone)),
+    id: id('t'), listingId: l.id, buyer: makeBuyer(ctx, pickPerson(ctx, true), perceivedValue(item, l.tone)),
     messages: [{ from: 'them', text: rng.pick(LINES.mock), at: s.now }], offer: 0, agreed: null, slots: [],
     state: 'dead', unread: true, pending: null, trade: null,
   }
@@ -107,7 +130,7 @@ export function listingsMinute(ctx: Ctx): void {
     if (!item) continue
     const age = s.now - l.postedAt
     if (!s.flags.firstReply) {
-      if (age === T.FIRST_REPLY) { s.flags.firstReply = true; openThread(ctx, l, item, 'ordinary', true) }
+      if (age === T.FIRST_REPLY) { s.flags.firstReply = true; openThread(ctx, l, item, true) }
       continue
     }
     if (age % T.REPLY_CHECK !== 0 || s.now % DAY < T.REPLIES_FROM) continue
@@ -124,7 +147,7 @@ export function listingsMinute(ctx: Ctx): void {
       * (0.6 + (0.4 * (rating(s) ?? 3)) / 3)
       * (l.tone === 'lying' ? 0.5 ** item.caught : 1)
     if (rng.chance((perHour * T.REPLY_CHECK) / 60)) {
-      openThread(ctx, l, item, rng.chance(T.LOWBALLER_SHARE) ? 'lowballer' : 'ordinary', false)
+      openThread(ctx, l, item, false)
     }
   }
 }

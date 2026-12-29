@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { itemIsHere } from '../../src/rules/meetups'
 import type { Condition, GameEvent, Tone, Where } from '../../src/rules/types'
 import { bare, Game, give, post, shed } from './helpers'
 
@@ -64,7 +63,7 @@ describe('the sale', () => {
     expect(listing).toMatchObject({ status: 'sold', photo: null })
     expect(m.state).toBe('sold')
     expect(s.stats).toEqual({ sold: 1, earned: 2000 })
-    expect(seen).toContainEqual({ type: 'sold', meetupId: 'm', itemId: 'x0', price: 2000 })
+    expect(seen).toContainEqual({ type: 'sold', meetupId: 'm', itemId: 'x0', price: 2000, got: null })
   })
   it('counts a sale once however many times accept is sent', () => {
     const { s, g } = booked({ inMinutes: 1, fresh: true })
@@ -131,6 +130,25 @@ describe('the last-minute price drop', () => {
   })
 })
 
+describe('your rating at the door', () => {
+  const drops = (stars: 1 | 3 | 5) => share(600, seed => {
+    const { s, g, m } = booked({ seed, inMinutes: 1 }); s.reviews = Array.from({ length: 20 }, () => ({ stars, text: '', at: 0 })); g.advance(1); g.dispatch(talk)
+    return m.finalOffer !== null
+  })
+  it('means fewer last-minute price drops when high and more when low, between 30% and 70%', () => {
+    expect(Math.abs(drops(5) - 0.3)).toBeLessThan(0.06); expect(Math.abs(drops(3) - 0.5)).toBeLessThan(0.06); expect(Math.abs(drops(1) - 0.7)).toBeLessThan(0.06)
+  })
+})
+
+describe('what they remember', () => {
+  it('is a sale, a lie or being stood up', () => {
+    const last = (x: ReturnType<typeof booked>) => x.s.deeds.at(-1)
+    const a = booked({ inMinutes: 1, fresh: true }); a.g.advance(1); a.g.dispatch(talk); a.g.dispatch(answer('accept')); expect(last(a)).toMatchObject({ kind: 'sold', name: 'Gary', typeId: 'lamp' })
+    const b = booked({ inMinutes: 1 }); b.g.advance(200); expect(last(b)!.kind).toBe('missed')
+    for (let seed = 0; ; seed++) { const c = booked({ seed, inMinutes: 1, tone: 'lying', condition: 'junk' }); c.g.advance(1); c.g.dispatch(talk); if (c.m.state === 'refused') { expect(last(c)!.kind).toBe('lied'); break } }
+  })
+})
+
 describe('lies', () => {
   const caught = (condition: Condition) => (seed: number) => {
     const { g, m } = booked({ seed, inMinutes: 1, tone: 'lying', condition }); g.advance(1); g.dispatch(talk)
@@ -168,11 +186,17 @@ describe('lies', () => {
 })
 
 describe('getting it right', () => {
-  it('knows whether the item is within reach', () => {
-    for (const where of [shed, { at: 'hands' }, { at: 'pockets' }, { ...shed, zone: 'yard' }] as Where[]) {
-      const { s, item } = booked({ where }); expect(itemIsHere(s, item.id)).toBe(true)
+  it('says to go and get it when it is at home or on a bike left elsewhere, and they keep waiting', () => {
+    for (const where of [shed, { at: 'bike' }] as Where[]) {
+      const { g, m } = booked({ inMinutes: 1, where }); m.place = 'gas'; g.advance(1)
+      expect(g.dispatch(talk)).toEqual({ ok: false, reason: 'Go and get it first.' }); expect(m.state).toBe('waiting')
     }
-    const { s } = booked(); expect(itemIsHere(s, 'gone')).toBe(false)
+  })
+  it('sells straight from hands, pockets or a bike parked beside you', () => {
+    for (const where of [{ at: 'hands' }, { at: 'pockets' }, { at: 'bike' }] as Where[]) {
+      const { s, g, m } = booked({ inMinutes: 1, where, fresh: true }); m.place = 'gas'; s.bike = { x: 116, z: 10, yaw: 0 }; g.advance(1)
+      expect(g.dispatch(talk).ok).toBe(true); g.dispatch(answer('accept')); expect(m.state).toBe('sold'); expect(s.items).toHaveLength(0)
+    }
   })
   it('refuses to talk without the item', () => {
     const { s, g, m } = booked({ inMinutes: 1 }); g.advance(1); s.items = []

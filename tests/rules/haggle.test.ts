@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { makeBuyer, openingOffer, respond } from '../../src/rules/haggle'
+import { makeBuyer, openingOffer, placeFor, respond } from '../../src/rules/haggle'
 import { Rng } from '../../src/rules/rng'
 import type { Buyer, GameState, Listing } from '../../src/rules/types'
-import { bare, Game, give, post, shed } from './helpers'
+import { PEOPLE } from '../../src/content/buyers'
+import { bare, ctxOf, Game, give, mean, post, shed } from './helpers'
 
 const b = (over: Partial<Buyer> = {}): Buyer => ({ id: 'b', name: 'Gary', kind: 'ordinary', max: 3000, patience: 2, look: 0, ...over })
 
@@ -32,13 +33,24 @@ it('opens at 75 to 100% of the price for ordinary buyers and 30 to 50% for lowba
     let n = 0
     const ctx = { rng: new Rng({ rng: seed }), id: (p: string) => p + n++ }
     for (const [kind, low, high] of [['ordinary', 0.75, 1], ['lowballer', 0.3, 0.5]] as const) {
-      const buyer = makeBuyer(ctx, kind, 10_000)
-      const offer = openingOffer(ctx, buyer, { price: 10_000 } as Listing)
+      const buyer = makeBuyer(ctx, { name: 'Gary', kind, look: 1 }, 10_000)
+      const offer = openingOffer(ctx, buyer, { price: 10_000 } as Listing, 3)
       expect(offer).toBeLessThanOrEqual(buyer.max)
       expect(offer).toBeLessThanOrEqual(high * 10_000)
       if (offer < buyer.max) expect(offer).toBeGreaterThanOrEqual(low * 10_000)
     }
   }
+})
+
+it('never opens with an offer above the asking price', () => {
+  const ctx = ctxOf(bare())
+  for (const p of PEOPLE) for (let i = 0; i < 40; i++) for (const price of [50, 3999, 1050]) {
+    expect(openingOffer(ctx, makeBuyer(ctx, p, 20_000), { price } as Listing, 5)).toBeLessThanOrEqual(price)
+  }
+})
+it('opens higher the better your rating', () => {
+  const at = (stars: number) => mean(400, seed => { const ctx = ctxOf(bare(seed)); const b = makeBuyer(ctx, { name: 'Gary', kind: 'ordinary', look: 1 }, 40_000); return openingOffer(ctx, b, { price: 20_000 } as Listing, stars) })
+  expect(at(5)).toBeGreaterThan(at(3) * 1.03); expect(at(1)).toBeLessThan(at(3) * 0.97)
 })
 
 /** A lamp listed at `price`, advanced until `n` people have written. */
@@ -49,7 +61,7 @@ const withThreads = (n: number, price = 2000, fresh = false) => {
     const g = new Game(s)
     g.dispatch(post(item.id, price))
     for (let i = 0; i < 700 && s.threads.length < n; i++) g.advance(1)
-    if (s.threads.length >= n && s.threads.every(t => t.state === 'open')) return { s, g, item, t: s.threads[0]! }
+    if (s.threads.length >= n && s.threads.every(t => t.state === 'open' && (t.buyer.kind === 'ordinary' || t.buyer.kind === 'lowballer'))) return { s, g, item, t: s.threads[0]! }
   }
   throw new Error('no seed worked')
 }
@@ -109,6 +121,19 @@ describe('booking', () => {
       expect(at % 1440).toBeGreaterThanOrEqual(540)
       expect(at % 1440).toBeLessThanOrEqual(1260)
     }
+  })
+  it('never offers a gas station time less than 3 game hours away', () => {
+    for (const now of [500, 700, 1000, 1250]) {
+      const { s, g, t } = withThreads(1); s.now = now; t.messages.at(-1)!.at = now
+      g.dispatch({ type: 'reply', threadId: t.id, move: 'accept' })
+      for (const at of t.slots) expect(at - now).toBeGreaterThanOrEqual(180)
+      g.dispatch({ type: 'chooseSlot', threadId: t.id, at: t.slots[0]! }); expect(s.meetups[0]!.place).toBe('gas')
+    }
+  })
+  it('sends the first buyer and anyone buying something bulky to the shed, everyone else to the gas station', () => {
+    const s = bare(1); const lamp = give(s, 'lamp', shed); const chair = give(s, 'recliner', shed)
+    expect(placeFor(s, lamp)).toBe('gas'); expect(placeFor(s, chair)).toBe('shed')
+    s.flags.firstSale = false; expect(placeFor(s, lamp)).toBe('shed')
   })
   it('offers daytime slots tomorrow when it is late', () => {
     const { s, g, t } = withThreads(1)

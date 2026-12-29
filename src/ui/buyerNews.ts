@@ -1,3 +1,4 @@
+import { PLACES } from '../content/places'
 import { clockOf } from '../rules/clock'
 import type { Game } from '../rules/game'
 import { dealOf } from '../rules/meetups'
@@ -9,15 +10,19 @@ export function createBuyerNews(game: Game, say: { tell(title: string, text: str
 
   const coming = (id: string) => {
     const d = dealOf(game.state, id)
-    if (d) say.tell(`${d.t.buyer.name} is on the way`, `for the ${d.name}. Be home at ${clockOf(d.m.at).label}.`)
+    if (d) say.tell(`${d.t.buyer.name} is on the way`, `for the ${d.name}. ${d.m.place === 'shed' ? 'Be home' : `Be at ${PLACES[d.m.place].name}`} at ${clockOf(d.m.at).label}.`)
   }
   const here = (id: string) => {
     const d = dealOf(game.state, id)
-    if (d) say.tell(`${d.t.buyer.name} is here`, `for the ${d.name}. Go outside.`)
+    if (d) say.tell(`${d.t.buyer.name} is here`, `for the ${d.name}. ${d.m.place === 'shed' ? 'Go outside.' : `They are at ${PLACES[d.m.place].name}.`}`)
   }
 
   game.on(e => {
     if (e.type === 'loaded') { slept = false; missed = [] }
+    if (e.type === 'buyerNotComing' && !game.sleeping) {
+      const d = dealOf(game.state, e.meetupId)
+      if (d) say.tell(`${d.t.buyer.name} is not coming`, 'They sent a reason. Your ad is back up.')
+    }
     if (e.type !== 'buyerArriving' && e.type !== 'buyerArrived' && e.type !== 'meetupMissed') return
     if (game.sleeping) {
       if (e.type === 'meetupMissed') missed.push(e.meetupId)

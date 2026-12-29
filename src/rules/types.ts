@@ -173,10 +173,13 @@ export type Action =
   | { type: 'chooseSlot'; threadId: string; at: number }
   | { type: 'read'; threadId: string }
   | { type: 'talk'; meetupId: string }
-  | { type: 'answer'; meetupId: string; choice: 'accept' | 'refuse' | 'explain' }
+  | { type: 'answer'; meetupId: string; choice: 'accept' | 'refuse' | 'explain' | 'listen' }
   | { type: 'flag'; name: string }
   | { type: 'buyThrift'; index: number }
   | { type: 'pawn'; itemId: string }
+  | { type: 'strap' }
+  | { type: 'unstrap' }
+  | { type: 'parkBike'; x: number; z: number; yaw: number }
   | { type: 'payDebt'; amount: Cents }
 
 export type GameEvent =
@@ -193,7 +196,10 @@ export type GameEvent =
   | { type: 'buyerArriving'; meetupId: string }
   | { type: 'buyerArrived'; meetupId: string }
   | { type: 'buyerSaid'; meetupId: string; text: string }
-  | { type: 'sold'; meetupId: string; itemId: string; price: Cents }
+  /** They were never going to turn up. */
+  | { type: 'buyerNotComing'; meetupId: string }
+  /** `got`: the id of what a trader gave you instead of money. */
+  | { type: 'sold'; meetupId: string; itemId: string; price: Cents; got: string | null }
   | { type: 'charged'; amount: Cents; short: Cents; why: string }
   | { type: 'debtCleared' }
   | { type: 'meetupMissed'; meetupId: string }

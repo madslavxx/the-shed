@@ -16,7 +16,9 @@ it('always names the next step to a first sale, then the apartment', () => {
   s.threads.push(t); expect(objective(s)).toBe('Agree a price')
   t.state = 'scheduling'; expect(objective(s)).toBe('Agree a price')
   t.state = 'booked'; s.meetups.push({ id: 'm', threadId: 't', at: 900, price: 1500, finalOffer: null, state: 'booked', warned: false, line: '', place: 'shed', comes: true, extra: 0, heard: 0 })
-  expect(objective(s)).toBe('Meet your buyer')
+  expect(objective(s)).toBe('Meet G at your shed, 3:00 PM')
+  s.meetups[0]!.place = 'gas'; expect(objective(s)).toBe('Meet G at the gas station, 3:00 PM')
+  s.now = 910; expect(objective(s)).toBe('G is late. Wait at the gas station'); s.meetups[0]!.state = 'waiting'; expect(objective(s)).toBe('G is waiting at the gas station'); s.now = 480
   s.meetups[0]!.state = 'missed'; t.state = 'dead'; expect(objective(s)).toBe('Your ad is up. Check the curb while you wait')
   s.items = s.items.filter(i => i.where.at !== 'curb'); expect(objective(s)).toBe('Your ad is up. Wait for a reply')
   s.flags.firstSale = true; expect(objective(s)).toBe('Save $3,000 for an apartment')

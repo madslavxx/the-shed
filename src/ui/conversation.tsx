@@ -1,7 +1,7 @@
 import { render } from 'preact'
 import { itemType } from '../content/itemTypes'
 import type { Game } from '../rules/game'
-import { dealOf } from '../rules/meetups'
+import { canListen, dealOf } from '../rules/meetups'
 import { money } from '../rules/money'
 import type { Action } from '../rules/types'
 
@@ -45,7 +45,11 @@ export function createConversation(root: HTMLElement, game: Game, on: { ended():
       if (m.line === before) end()
       else present(meetupId)
     }
-    if (m.finalOffer === null) show(buyer.name, m.line, [[`Take the ${money(m.price)}`, answer('accept')], ['Keep it. Call it off', answer('refuse')]])
+    if (m.finalOffer === null) show(buyer.name, m.line, [
+      [d.t.trade ? `Swap for the ${itemType(d.t.trade.typeId).name.toLowerCase()}` : `Take the ${money(m.price)}`, answer('accept')],
+      ...(canListen(d) ? [['“Go on...”', answer('listen')] as [string, () => void]] : []),
+      ['Keep it. Call it off', answer('refuse')],
+    ])
     else show(buyer.name, m.line, [
       [`Fine, ${money(m.finalOffer)}`, answer('accept')],
       [`No. We agreed on ${money(m.price)}`, answer('refuse')],

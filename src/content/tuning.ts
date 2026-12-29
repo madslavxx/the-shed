@@ -32,14 +32,20 @@ export const T = {
   PRICE_PUTS_OFF: 1.5,
   PHOTO_USELESS: 0.35,
 
-  LOWBALLER_SHARE: 0.3,
   THREAD_LIFE: 1440,
 
   WARN_BEFORE: 180,
   BUYER_WAITS: 180,
+  GAS_NOTICE: 180,
+  BIKE_NEAR: 25,
+  NO_SHOW: 0.6,
+  EXCUSE_AFTER: 60,
   MEET_FROM: 540,
   MEET_UNTIL: 1260,
   PRICE_DROP_CHANCE: 0.5,
+  /** For each star away from 3: how much likelier a price drop is, and how much lower the first offer. */
+  DROP_PER_STAR: 0.1,
+  OFFER_PER_STAR: 0.04,
   REFUSE_KEEPS: 0.7,
   EXPLAIN_KEEPS_HONEST: 0.85,
   EXPLAIN_KEEPS_OTHER: 0.4,

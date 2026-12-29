@@ -28,4 +28,7 @@ export const HOME_CURBS = 6
 /** Where the bike lives, leaning on the shed. */
 export const BIKE_HOME = { x: -3, z: 0.6, yaw: 0 }
 
+/** Where a trader leaves your new thing if you have nowhere to put it. */
+export const DROP = { x: -1.8, z: 4.4 }
+
 export const near = (a: P2, b: P2, within: number) => Math.hypot(a.x - b.x, a.z - b.z) <= within

@@ -288,7 +288,7 @@ export const ITEM_TYPES: ItemType[] = [
     flaw: 'It is the same song every time. It is in my dreams now. It is yours after this.',
   },
   {
-    id: 'ham', name: 'A whole ham', category: 'Kitchen', value: 400, size: 'small', model: 'ham', found: [],
+    id: 'ham', name: 'Whole ham', category: 'Kitchen', value: 400, size: 'small', model: 'ham', found: [],
     blurbs: {
       honest: 'Ham. I was given it instead of money. I do not know how old it is. Older than the deal.',
       hyped: 'Protein asset with strong fundamentals. Holds its shape in any market.',

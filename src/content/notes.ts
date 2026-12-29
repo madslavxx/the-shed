@@ -41,6 +41,11 @@ export function notesFor(s: Readonly<GameState>): Note[] {
     notes.push({ at: due - 30 * 60, flag: `rent:${week}`, from: 'Dad', text: once(WARN, week).replace('{rent}', money((week + 1) * T.RENT_STEP)) })
     if (week < s.rentsTaken) notes.push({ at: due + 20, flag: `paid:${week}`, from: 'Dad', text: s.owed ? SHORT : once(PAID, week) })
   }
+  for (const f of Object.keys(s.flags)) {
+    if (!f.startsWith('bikeBack:')) continue
+    const at = Number(f.slice(9)) + 120
+    notes.push({ at, flag: `bikeSaid:${at}`, from: 'Dad', text: 'I put your bike back. We do not need to talk about where it was.' })
+  }
   if (s.owedSince !== null) {
     const day = Math.floor(s.owedSince / DAY)
     NAG.forEach(([from, text], i) => notes.push({ at: (day + 1 + i) * DAY + (from === 'Dad' ? 17 : 11) * 60, flag: `nag:${s.owedSince}:${i}`, from, text }))

@@ -1,26 +1,33 @@
-import { BUYER_NAMES } from '../content/buyers'
+import type { Known } from '../content/buyers'
+import { itemType } from '../content/itemTypes'
 import { LINES } from '../content/lines'
 import { T } from '../content/tuning'
 import { DAY, whenLabel } from './clock'
 import { fill, validPrice } from './listings'
 import { money, wholeDollars } from './money'
-import { type Action, type Buyer, type BuyerKind, type Cents, type Ctx, type GameState, type Listing, no, OK, type Result, type Thread } from './types'
+import { type Action, type Buyer, type Cents, type Ctx, type GameState, type Item, type Listing, no, OK, type Result, type Thread } from './types'
 
 /** A new interested person. `perceived` is what they believe the thing is worth. */
-export function makeBuyer(ctx: Pick<Ctx, 'rng' | 'id'>, kind: BuyerKind, perceived: Cents): Buyer {
+export function makeBuyer(ctx: Pick<Ctx, 'rng' | 'id'>, { name, kind, look }: Known, perceived: Cents): Buyer {
   const { rng, id } = ctx
   return {
-    id: id('b'), name: rng.pick(BUYER_NAMES), kind,
+    id: id('b'), name, kind, look,
     max: wholeDollars(perceived * rng.range(0.8, 1.15)),
-    patience: kind === 'ordinary' ? rng.int(2, 3) : rng.int(3, 4),
-    look: rng.int(0, 1_000_000),
+    patience: kind === 'lowballer' ? rng.int(3, 4) : rng.int(2, 3),
   }
 }
 
-export function openingOffer({ rng }: Pick<Ctx, 'rng'>, buyer: Buyer, listing: Listing): Cents {
-  const share = buyer.kind === 'ordinary' ? rng.range(0.75, 1) : rng.range(0.3, 0.5)
-  return Math.min(buyer.max, Math.max(100, Math.round((listing.price * share) / 100) * 100))
+export function openingOffer({ rng }: Pick<Ctx, 'rng'>, buyer: Buyer, listing: Listing, stars: number): Cents {
+  const [low, high] = buyer.kind === 'noShow' ? [1, 1] : buyer.kind === 'oversharer' ? [0.9, 1] : buyer.kind === 'lowballer' ? [0.3, 0.5] : [0.75, 1]
+  const share = rng.range(low, high) + (buyer.kind === 'noShow' ? 0 : (stars - 3) * T.OFFER_PER_STAR)
+  const offer = share >= 1 ? listing.price : Math.max(100, Math.round((listing.price * share) / 100) * 100)
+  return Math.min(buyer.max, listing.price, offer)
 }
+
+/** Big things are collected. So is your first sale, to keep it simple. */
+export const placeFor = (s: Readonly<GameState>, item: Pick<Item, 'typeId'>): 'shed' | 'gas' =>
+  (!s.flags.firstSale || itemType(item.typeId).size === 'bulky' ? 'shed' : 'gas')
+const placeOf = (s: GameState, listing: Listing) => { const item = s.items.find(i => i.id === listing.itemId); return item ? placeFor(s, item) : 'shed' }
 
 export type Answer = { kind: 'accept' } | { kind: 'offer'; offer: Cents } | { kind: 'leave' }
 
@@ -57,7 +64,8 @@ function agree(ctx: Ctx, t: Thread, listing: Listing, price: Cents): void {
   t.state = 'scheduling'
   t.agreed = price
   listing.status = 'agreed'
-  const slots = [freeSlot(s, s.now + (s.flags.firstMeetup ? 90 : 60), [])]
+  const notice = placeOf(s, listing) === 'gas' ? T.GAS_NOTICE : s.flags.firstMeetup ? 90 : 60
+  const slots = [freeSlot(s, s.now + notice, [])]
   slots.push(freeSlot(s, slots[0]! + rng.int(3, 6) * 30, slots))
   if (rng.chance(0.6)) slots.push(freeSlot(s, slots[1]! + rng.int(4, 8) * 30, slots))
   t.slots = slots
@@ -78,8 +86,8 @@ export function reply(ctx: Ctx, a: Extract<Action, { type: 'reply' }>): Result {
   if (t.pending) return no('They are still typing.')
   if (a.move === 'accept') {
     if (listing.status !== 'live') return no('You already promised this to someone.')
-    say(s, t, fill(rng.pick(LINES.me.accept), { offer: money(t.offer) }))
-    agree(ctx, t, listing, t.offer)
+    say(s, t, t.trade ? fill(rng.pick(LINES.me.swap), { trade: itemType(t.trade.typeId).name.toLowerCase() }) : fill(rng.pick(LINES.me.accept), { offer: money(t.offer) }))
+    agree(ctx, t, listing, t.trade ? 0 : t.offer)
     return OK
   }
   const ask = a.move === 'hold' ? listing.price : a.price
@@ -97,11 +105,13 @@ export function chooseSlot(ctx: Ctx, a: Extract<Action, { type: 'chooseSlot' }>)
   if (!t.slots.includes(a.at)) return no('They cannot make that time.')
   if (a.at <= s.now) return no('That time has already gone.')
   const when = whenLabel(s.now, a.at)
-  say(s, t, fill(rng.pick(LINES.me.slot), { when }))
+  const place = placeOf(s, listing)
+  say(s, t, fill(rng.pick(place === 'gas' ? LINES.me.gasSlot : LINES.me.slot), { when }))
   t.messages.push({ from: 'them', text: fill(rng.pick(LINES.booked), { when }), at: s.now })
   t.state = 'booked'
   s.flags.firstMeetup = true
-  const m = { id: id('m'), threadId: t.id, at: a.at, price: t.agreed, finalOffer: null, state: 'booked' as const, warned: false, line: '', place: 'shed' as const, comes: true, extra: 0, heard: 0 }
+  const comes = t.buyer.kind !== 'noShow' || !rng.chance(T.NO_SHOW)
+  const m = { id: id('m'), threadId: t.id, at: a.at, price: t.agreed, finalOffer: null, state: 'booked' as const, warned: false, line: '', place, comes, extra: 0, heard: 0 }
   s.meetups.push(m)
   for (const other of s.threads) {
     if (other === t || other.listingId !== listing.id || other.state === 'dead') continue
@@ -131,7 +141,14 @@ export function threadsMinute(ctx: Ctx): void {
       const { ask } = t.pending
       t.pending = null
       const answer = respond(t.buyer, t.offer, ask)
-      if (answer.kind === 'leave') {
+      const traded = t.trade !== null
+      t.trade = null
+      if (traded && answer.kind !== 'accept') {
+        // They always had money. It is everything they have.
+        t.offer = t.buyer.max
+        t.buyer.patience = 0
+        hear(ctx, t, fill(rng.pick(LINES.cash), { offer: money(t.offer) }))
+      } else if (answer.kind === 'leave') {
         t.state = 'dead'
         hear(ctx, t, rng.pick(LINES.leave))
       } else if (answer.kind === 'offer') {

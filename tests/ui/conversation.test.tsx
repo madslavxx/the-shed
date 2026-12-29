@@ -21,6 +21,18 @@ const flush = () => new Promise(r => setTimeout(r, 5))
 const buttons = () => [...root.querySelectorAll('button')]
 const press = async (key: string) => { window.dispatchEvent(new KeyboardEvent('keydown', { key, code: `Digit${key}`, bubbles: true })); await flush() }
 
+it('lets you listen to an oversharer until the story runs out', async () => {
+  const { talk, s } = start(); s.threads[0]!.buyer.kind = 'oversharer'
+  talk.open('m'); await flush()
+  for (let i = 0; i < 3; i++) { expect(buttons()[1]!.textContent).toContain('Go on'); await press('2') }
+  expect(root.textContent).not.toContain('Go on'); await press('1'); expect(s.reviews.at(-1)!.stars).toBe(5)
+})
+it('offers a trader a swap, not money', async () => {
+  const { talk, s } = start(); s.threads[0]!.trade = { typeId: 'ham', condition: 'good' }; s.meetups[0]!.price = 0
+  talk.open('m'); await flush()
+  expect(buttons()[0]!.textContent).toContain('Swap for the whole ham'); expect(root.textContent).not.toContain('$'); await press('1')
+  expect(s.items.map(i => i.typeId)).toEqual(['ham'])
+})
 it('shows the line and two choices when they are happy, usable with keys', async () => {
   const { talk, m, s, ended } = start()
   talk.open('m'); await flush()

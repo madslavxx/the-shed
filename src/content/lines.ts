@@ -26,6 +26,33 @@ export const LINES = {
     'It has scratches. I have not seen it but I can tell. {offer}',
     'My guy does these for {offer}. My guy is in prison but still.',
   ],
+  /** At full price, from people who are very sure. */
+  openEager: [
+    'I will take it. {offer}. No questions. When?',
+    'YES. {offer}. I am putting my shoes on.',
+    'This is the one. {offer}, full price, I never haggle. I always turn up.',
+    'Do not sell it to anyone else. {offer}. You have my word.',
+    'Sold! To me! {offer}! I have already told people!',
+  ],
+  openTrade: [
+    'No cash but I have a {trade}. Swap for the {item}?',
+    'Money is a story we tell each other. A {trade} is real. Trade?',
+    'Would you take a {trade}? It has been in the family since Tuesday.',
+    'I will give you a {trade} for it. You will not regret it immediately.',
+    'My {trade} for your {item}. My wife must not find out about either.',
+  ],
+  openChatty: [
+    'Hi! {offer}? I have wanted a {item} ever since the incident. I will tell you when I see you.',
+    '{offer} sounds fair. Sorry about the long message, my last one was longer.',
+    'Hello dear, {offer}? You type like somebody who listens.',
+    'Is it still there? {offer}. I am free any time. I am so free.',
+  ],
+  /** From a trader who has been asked for money. */
+  cash: [
+    'Cash? Fine. {offer}. That is everything in the jar.',
+    'You are no fun. {offer}, and I keep the thing.',
+    'All right, {offer}. I was getting attached to it anyway.',
+  ],
   mock: [
     'For this price does it come with a house',
     'I showed this ad at work. We had a great afternoon. Thank you.',
@@ -41,10 +68,10 @@ export const LINES = {
     'Meet me at {offer}?',
   ],
   accept: [
-    'Deal! {price}. When can I come by?',
+    'Deal! {price}. When can I get it?',
     '{price} it is. When works?',
     'ok {price}. I am already in the car. When?',
-    'Fine. {price}. You are good at this. When can I get it?',
+    'Fine. {price}. You are good at this. Name a time.',
   ],
   leave: [
     'Never mind. I have found inner peace and also a cheaper one.',
@@ -57,10 +84,12 @@ export const LINES = {
   soldReply: ['Story of my life.', 'I was going to say yes to anything.', 'Congratulations to them I guess.'],
   booked: ['See you {when}!', '{when}. I will wear a hat so you know it is me.', 'Great. {when}. I will bring money and a story.'],
   me: {
+    swap: ['Deal. Bring the {trade}.', 'OK. A swap it is.'],
     accept: ['Sounds good. {offer} works.', 'You have a deal at {offer}.'],
     hold: ['Price is firm. {price}.', 'I know what I have. {price}.'],
     counter: ['How about {price}?', 'I could do {price}.'],
-    slot: ['Come by {when}.', '{when} works for me.'],
+    slot: ['Come by the shed {when}.', 'My shed, {when}. You cannot miss it. People have tried.'],
+    gasSlot: ['Gas station, {when}?', 'Meet me at the gas station {when}.'],
   },
 } as const
 
