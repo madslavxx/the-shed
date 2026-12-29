@@ -114,3 +114,6 @@ export function itemType(id: string): ItemType {
   if (!t) throw new Error(`Unknown item type: ${id}`)
   return t
 }
+
+/** Told to the player. What the thing is worth never is. */
+export const CONDITION_NAMES = { junk: 'junk', worn: 'worn', good: 'good', likeNew: 'like new' } as const

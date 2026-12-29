@@ -10,22 +10,25 @@ export function browserStorage(): Storage | null {
 
 /** Saving that never throws. When the browser says no, `works` is false and the game carries on. */
 export function createStorage(backend: Storage | null = browserStorage()) {
+  let available = false
   let works = false
   let loadProblem: 'corrupt' | 'newer' | null = null
   try {
     backend!.setItem('the-shed/test', '1')
     backend!.removeItem('the-shed/test')
-    works = true
+    available = works = true
   } catch { /* stays false */ }
 
   const put = (text: string) => { try { backend!.setItem(SAVE_KEY, text); return true } catch { return false } }
 
   return {
+    /** Whether the last attempt to save worked. */
     get works() { return works },
     get loadProblem() { return loadProblem },
     save(s: Readonly<GameState>): boolean {
-      if (!works) return false
-      return put(encode(s)) || put(encode({ ...s, listings: s.listings.map(l => ({ ...l, photo: null })) }))
+      if (!available) return false
+      works = put(encode(s)) || put(encode({ ...s, listings: s.listings.map(l => ({ ...l, photo: null })) }))
+      return works
     },
     load(): GameState | null {
       loadProblem = null

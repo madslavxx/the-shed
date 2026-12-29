@@ -68,3 +68,12 @@ it('reads a save file and rejects a bad one', async () => {
   await expect(importFile(new File([encode(s)], 'a.json'))).resolves.toEqual(s)
   await expect(importFile(new File(['hello'], 'b.json'))).rejects.toThrow('That file is not a save from this game.')
 })
+
+it('notices when storage fills up later, and when there is room again', () => {
+  const m = memory(); const store = createStorage(m)
+  expect(store.works).toBe(true)
+  m.setItem.mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError') })
+  expect(store.save(newGame(1))).toBe(false); expect(store.works).toBe(false)
+  m.setItem.mockImplementation((k: string, v: string) => { m.data.set(k, v) })
+  expect(store.save(newGame(1))).toBe(true); expect(store.works).toBe(true)
+})

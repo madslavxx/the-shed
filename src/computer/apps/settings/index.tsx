@@ -8,8 +8,8 @@ import type { AppContext, AppDefinition } from '../../registry'
 
 export interface SettingsDeps {
   settings: SettingsStore
-  /** Whether this browser lets the game save. */
-  saving: boolean
+  /** Whether the game is managing to save. */
+  saving(): boolean
   newGame(): void
   loaded(s: GameState): void
 }
@@ -48,7 +48,7 @@ function View({ ctx, deps }: { ctx: AppContext; deps: SettingsDeps }) {
     <div class="sm">
       <Preferences settings={deps.settings} />
       <h2>Your game</h2>
-      <p>{deps.saving ? 'Saved in this browser by itself. Keep a file too if you would be sad to lose it.' : 'This browser will not let the game save. Export a file before you close the tab.'}</p>
+      <p>{deps.saving() ? 'Saved in this browser by itself. Keep a file too if you would be sad to lose it.' : 'This browser will not let the game save. Export a file before you close the tab.'}</p>
       <div class="row">
         <button onClick={() => { exportFile(ctx.game.state); setSaid('Saved to a file.') }}>Export to a file</button>
         <span class="file">Import a file<input type="file" accept=".json,application/json" aria-label="Import a file" onChange={e => void load(e.currentTarget)} /></span>

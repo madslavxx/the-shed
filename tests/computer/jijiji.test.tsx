@@ -145,3 +145,8 @@ it('has at least 25 background ads with everything filled in', () => {
   for (const a of BACKGROUND_ADS) expect(a.title && a.text && a.icon && a.category && a.price >= 0).toBeTruthy()
   expect(new Set(BACKGROUND_ADS.map(a => a.title)).size).toBe(BACKGROUND_ADS.length)
 })
+
+it.each([['junk', 'Condition: junk'], ['worn', 'Condition: worn'], ['good', 'Condition: good'], ['likeNew', 'Condition: like new']] as const)('shows that a %s thing is in that condition, but not what it is worth', async (condition, words) => {
+  start({ view: 'post', condition })
+  expect(text()).toContain(words)
+})

@@ -15,6 +15,7 @@ import { dealOf } from './rules/meetups'
 import { dueNote, objective } from './rules/objective'
 import type { Item } from './rules/types'
 import { nextPopup } from './rules/worth'
+import { createBuyerNews } from './ui/buyerNews'
 import { showBurst } from './ui/burst'
 import { createConversation } from './ui/conversation'
 import { Dialog } from './ui/dialog'
@@ -56,7 +57,16 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   const cover = ui.appendChild(Object.assign(document.createElement('div'), { className: 'fade' }))
   /** False until a game is chosen on the title screen, so the title never overwrites a save. */
   let playing = false
-  const save = () => { if (playing) storage.save(game.state) }
+  let warned = false
+  const cannotSave = () => hud.toast('The game could not be saved. Export it to a file from Settings on the computer.', 12)
+  /** False if the browser would not take it. Says so once, not every minute. */
+  const save = (): boolean => {
+    if (!playing) return false
+    const kept = storage.save(game.state)
+    if (!kept && !warned) cannotSave()
+    warned = !kept
+    return kept
+  }
   let me: PlayerState = { ...SPAWN }
   let walked = 0
   let busy = false
@@ -119,6 +129,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
 
   // ---- Sleeping
   const wakeAt = () => { me = { ...SPAWN } }
+  const wakeUp = async (text: string) => { await fadeAnd(text, wakeAt); news.awake() }
   const sleep = (force = false) => {
     const { now } = game.state
     const result = game.state.now % 1440 >= T.SLEEP_FROM || now % 1440 < T.PASS_OUT
@@ -126,12 +137,12 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
       // Ask the rules before the screen goes dark.
       const probe = game.dispatch({ type: 'sleep' })
       if (!probe.ok) { ask(probe.reason, 'Sleep', 'Stay up', () => sleep(true)); return }
-      void fadeAnd(`Day ${clockOf(game.state.now).day}`, wakeAt)
+      void wakeUp(`Day ${clockOf(game.state.now).day}`)
       return
     }
     const forced = game.dispatch({ type: 'sleep', force })
     if (!forced.ok) hud.toast(forced.reason)
-    else void fadeAnd(`Day ${clockOf(game.state.now).day}`, wakeAt)
+    else void wakeUp(`Day ${clockOf(game.state.now).day}`)
   }
 
   const yard = createYard(scene, game, {
@@ -192,14 +203,9 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     if (e.type === 'buyerSaid') { if (input.mode === 'talk') mumble(e.meetupId) }
     else if (e.type === 'sold') { showBurst('KA-CHING!'); sound.kaching() }
     else if (e.type === 'meetupFailed') { showBurst('NO SALE!', 'bad'); sound.fail() }
-    else if (e.type === 'meetupMissed') { if (!busy && playing) { showBurst('TOO LATE!', 'bad'); sound.fail() } }
-    else if (e.type === 'buyerArriving' || e.type === 'buyerArrived') {
-      const d = dealOf(game.state, e.meetupId)
-      if (!d || busy) return
-      if (e.type === 'buyerArrived') tell(`${d.t.buyer.name} is here`, `for the ${d.name}. Go outside.`)
-      else tell(`${d.t.buyer.name} is on the way`, `for the ${d.name}. Be home at ${clockOf(d.m.at).label}.`)
-    }
   })
+
+  const news = createBuyerNews(game, { tell, late: () => { showBurst('TOO LATE!', 'bad'); sound.fail() } })
 
   // ---- The camera
   const photos = createPhotos(comic, scene)
@@ -256,7 +262,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   const screen = createComputerScreen(ui)
   const glass = Object.assign(document.createElement('div'), { className: 'glass-root' })
   const desktop = createDesktop(glass, createApps({
-    lastPhoto: photos.lastPhoto, pictureOf: createItemPictures(comic), settings, saving: storage.works,
+    lastPhoto: photos.lastPhoto, pictureOf: createItemPictures(comic), settings, saving: () => storage.works,
     newGame: () => { void startOver() },
     loaded: s => { game.load(s); save(); void standUp().then(resume) },
   }), game, {
@@ -329,13 +335,13 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   })
   input.onMode(mode => {
     if (mode === 'paused') lowerCamera(null)
-    if (mode === 'paused') show(<Pause settings={settings} onQuit={storage.works ? () => { save(); location.reload() } : undefined} onResume={() => { show(null); input.setMode('walk') }} />)
+    if (mode === 'paused') show(<Pause settings={settings} onQuit={storage.works ? () => { if (save()) location.reload(); else cannotSave() } : undefined} onResume={() => { show(null); input.setMode('walk') }} />)
   })
 
   const passOut = async () => {
     if (input.mode === 'photo') lowerCamera('walk')
     await standUp()
-    await fadeAnd('You fell asleep where you stood', wakeAt)
+    await wakeUp('You fell asleep where you stood')
   }
 
   // ---- Saving and preferences

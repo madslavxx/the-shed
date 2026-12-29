@@ -37,11 +37,11 @@ it('the guru declines your card', async () => {
   expect(game.state.cash).toBe(4317)
 })
 
-const settingsStart = () => {
+const settingsStart = (saving = () => true) => {
   const game = new Game(newGame(1))
   const settings = createSettings({ getItem: () => null, setItem() {} } as unknown as Storage)
   const newGameAsked = vi.fn()
-  start(createSettingsApp({ settings, saving: true, newGame: newGameAsked, loaded: s => game.load(s) }), game)
+  start(createSettingsApp({ settings, saving, newGame: newGameAsked, loaded: s => game.load(s) }), game)
   return { game, settings, newGameAsked }
 }
 it('asks before New game and does nothing on Cancel', async () => {
@@ -68,4 +68,11 @@ it('changes quality, mouse speed and effects', async () => {
   root.querySelector<HTMLInputElement>('input[value=low]')!.click()
   for (const [name, v] of [['mouseSpeed', '1.5'], ['effects', '0.2']] as const) { const el = root.querySelector<HTMLInputElement>(`input[name=${name}]`)!; el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }
   expect(settings.get()).toMatchObject({ quality: 'low', mouseSpeed: 1.5, effects: 0.2 })
+})
+it('stops claiming the game is saved once saving fails', async () => {
+  let works = true
+  const { game } = settingsStart(() => works)
+  expect(text()).toContain('Saved in this browser')
+  works = false; game.dispatch({ type: 'flag', name: 'x' }); await flush()
+  expect(text()).toContain('will not let the game save')
 })

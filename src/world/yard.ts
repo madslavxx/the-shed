@@ -1,5 +1,5 @@
 import { Fog, type Mesh, type Object3D, type Scene, Vector3 } from 'three'
-import { itemType } from '../content/itemTypes'
+import { CONDITION_NAMES, itemType } from '../content/itemTypes'
 import type { Game } from '../rules/game'
 import type { Item } from '../rules/types'
 import { clockOf } from '../rules/clock'
@@ -85,7 +85,7 @@ export function createYard(scene: Scene, game: Game, uses: YardUses) {
     targets(): Target[] {
       return [...fixed, ...game.state.items.flatMap(item => {
         const object = models.get(item.id)
-        return object ? [{ id: item.id, object, prompt: `[E] Pick up ${itemType(item.typeId).name}`, use: () => uses.item(item) }] : []
+        return object ? [{ id: item.id, object, prompt: `[E] Pick up ${itemType(item.typeId).name} (${CONDITION_NAMES[item.condition]})`, use: () => uses.item(item) }] : []
       })]
     },
     update(eye: Vector3) {

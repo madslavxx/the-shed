@@ -1,0 +1,46 @@
+import { expect, it, vi } from 'vitest'
+import { createBuyerNews } from '../../src/ui/buyerNews'
+import { bare, Game, give, post, shed } from '../rules/helpers'
+
+const start = (now: number, meetAt: number) => {
+  const s = bare(1, true); s.now = now
+  const item = give(s, 'lamp', shed); const game = new Game(s)
+  game.dispatch(post(item.id, 2000)); s.listings[0]!.status = 'agreed'
+  s.threads.push({ id: 't', listingId: s.listings[0]!.id, offer: 2000, agreed: 2000, slots: [], state: 'booked', unread: false, pending: null, messages: [{ from: 'them', text: 'hi', at: now }], buyer: { id: 'b', name: 'Gary', kind: 'ordinary', max: 3000, patience: 2, look: 9 } })
+  s.meetups.push({ id: 'm', threadId: 't', at: meetAt, price: 2000, finalOffer: null, state: 'booked', warned: false, line: '' })
+  const tell = vi.fn(); const late = vi.fn()
+  return { s, game, news: createBuyerNews(game, { tell, late }), tell, late, said: () => tell.mock.calls.map(c => c.join(' ')) }
+}
+
+it('says when a buyer sets off, arrives and gives up', () => {
+  const { game, said, late } = start(600, 700)
+  game.advance(110)
+  expect(said()).toHaveLength(2); expect(said()[0]).toContain('Gary is on the way'); expect(said()[1]).toContain('Gary is here')
+  expect(late).not.toHaveBeenCalled()
+  game.advance(200); expect(late).toHaveBeenCalledOnce()
+})
+it('says you slept through someone, and nothing stale, once you are awake', () => {
+  const { s, game, news, tell, late, said } = start(1205, 1230)
+  game.dispatch({ type: 'sleep', force: true })
+  expect(s.meetups[0]!.state).toBe('missed')
+  expect(tell).not.toHaveBeenCalled(); expect(late).not.toHaveBeenCalled()
+  news.awake()
+  expect(said()).toHaveLength(1); expect(said()[0]).toContain('You slept through Gary'); expect(late).toHaveBeenCalledOnce()
+  news.awake(); expect(tell).toHaveBeenCalledOnce()
+})
+it('says who is outside when you wake up after passing out', () => {
+  const { s, game, news, said } = start(1440 + 60, 1440 + 540)
+  game.advance(60)
+  expect(s.meetups[0]!.state).toBe('waiting'); expect(said()).toEqual([])
+  news.awake(); expect(said()).toHaveLength(1); expect(said()[0]).toContain('Gary is here')
+})
+it('says who is still coming if they set off while you slept', () => {
+  const { game, news, said } = start(1205, 1440 + 600)
+  game.dispatch({ type: 'sleep', force: true }); expect(said()).toEqual([])
+  news.awake(); expect(said()).toHaveLength(1); expect(said()[0]).toContain('Gary is on the way')
+})
+it('forgets the old game when another is loaded', () => {
+  const { game, news, tell } = start(1205, 1230)
+  game.dispatch({ type: 'sleep', force: true }); game.load(bare()); news.awake()
+  expect(tell).not.toHaveBeenCalled()
+})

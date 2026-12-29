@@ -40,6 +40,9 @@ export class Game {
     this.emit({ type: 'loaded' })
   }
 
+  /** True while the night is being played out. */
+  get sleeping(): boolean { return this.asleep }
+
   get state(): Readonly<GameState> { return this.ctx.s }
 
   on(cb: (e: GameEvent) => void): () => void {
