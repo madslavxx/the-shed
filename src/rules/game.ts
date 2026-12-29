@@ -3,6 +3,7 @@ import { clockOf, DAY } from './clock'
 import { chooseSlot, readThread, reply, threadsMinute } from './haggle'
 import { firstCurb, pickUp, putDown, refreshCurb } from './items'
 import { listingsMinute, postListing, removeListing } from './listings'
+import { answer, isExpectingSomeone, isTalking, meetupsMinute, talk } from './meetups'
 import { Rng } from './rng'
 import { type Action, type Ctx, type GameEvent, type GameState, no, OK, type Result } from './types'
 
@@ -38,7 +39,7 @@ export class Game {
 
   dispatch(a: Action): Result {
     switch (a.type) {
-      case 'sleep': return this.sleep()
+      case 'sleep': return this.sleep(a.force ?? false)
       case 'pickUp': return pickUp(this.ctx, a)
       case 'putDown': return putDown(this.ctx, a)
       case 'postListing': return postListing(this.ctx, a)
@@ -47,12 +48,14 @@ export class Game {
       case 'chooseSlot': return chooseSlot(this.ctx, a)
       case 'read': return readThread(this.ctx, a)
       case 'flag': this.ctx.s.flags[a.name] = true; return OK
-      default: return no('Not yet.')
+      case 'talk': return talk(this.ctx, a)
+      case 'answer': return answer(this.ctx, a)
     }
   }
 
   /** Lets time pass. Whole minutes are handled one by one, so slicing never changes the outcome. */
   advance(minutes: number): void {
+    if (isTalking(this.ctx.s)) return
     this.fraction += minutes
     while (this.fraction >= 1) {
       this.fraction -= 1
@@ -66,13 +69,18 @@ export class Game {
     if (s.now % DAY === T.MORNING_CHORES) refreshCurb(this.ctx)
     listingsMinute(this.ctx)
     threadsMinute(this.ctx)
+    meetupsMinute(this.ctx)
     emit({ type: 'minutePassed' })
     if (!this.asleep && s.now % DAY === T.PASS_OUT) this.sleepUntil(T.LATE_WAKE, true)
   }
 
-  private sleep(): Result {
-    const m = this.ctx.s.now % DAY
+  private sleep(force: boolean): Result {
+    const { s } = this.ctx
+    const m = s.now % DAY
     if (m >= T.PASS_OUT && m < T.SLEEP_FROM) return no('You are not tired. Just sad.')
+    if (isTalking(s)) return no('Finish your conversation first.')
+    const wake = s.now - m + T.WAKE + (m < T.WAKE ? 0 : DAY)
+    if (!force && isExpectingSomeone(s, wake)) return no('Someone is coming to buy something. Sleep anyway?')
     this.sleepUntil(T.WAKE, false)
     return OK
   }

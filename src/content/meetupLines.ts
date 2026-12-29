@@ -1,0 +1,68 @@
+/** Face-to-face lines. {offer}, {price} and {item} are filled in by the rules. */
+export const MEET = {
+  /** Said when they are happy and there is no haggling left. */
+  happy: [
+    'There it is. Even better than the photo. {price}, right?',
+    'Oh wow. It is real. Here is your {price}.',
+    'I was going to ask for a discount but I forgot what I had planned. {price}.',
+    '{price}, as agreed. I counted it in the car. Twice. I got different numbers.',
+    'This will look perfect in a room I do not have yet. {price}.',
+    'My therapist said to buy fewer things. This is fewer. {price}.',
+    'Is this your shed? It has a lot of... walls. Here, {price}.',
+    'I drove past four times to be sure. {price}. Let us do this.',
+    'You look exactly like your ad. {price}.',
+    'I told my kids I was at the dentist. {price}, quickly.',
+  ],
+  /** Said when they want a little more off. */
+  drop: [
+    'Hmm. I only brought {offer}. I have more in the car but it is far.',
+    'It is smaller in person. So am I. {offer}?',
+    'So about the price. I was thinking {offer}, for the drive.',
+    'I see a scratch. I see several. {offer}.',
+    'My cousin says {offer}. My cousin is not here. {offer}.',
+    'Would you take {offer} and a firm handshake?',
+    'I got here and lost my nerve. {offer}?',
+    'For {offer} I will not tell anybody about the shed.',
+  ],
+  caught: [
+    'The ad said like new. New to who?',
+    'I may not know much about a {item}, but I know a lie when I drive to one.',
+    'This is not the one in the ad. This is what the one in the ad has nightmares about.',
+    'You wrote "perfect". I am going to go home and look that word up.',
+    'I burned eleven dollars of gas to be lied to. I can get that at home.',
+    'No. No no no. I have a review to write.',
+  ],
+  keeps: ['...Fine. {price}. You drive a hard bargain.', 'Ugh. OK. {price}. I respect it.', 'Worth a try. Here is {price}.'],
+  charmed: ['Honestly? That makes me want it more. {price}.', 'Ha! OK. {price}. I like you.', 'You know what, thanks for telling me. {price}.'],
+  walks: ['Then I am walking. This is me walking.', 'I have been to better sheds.', 'Forget it. I will sit on the floor.'],
+  calledOff: ['You called me here to NOT sell me a {item}?', 'I put on my good hat for this.'],
+  missed: [
+    'I waited. A squirrel came. The squirrel left. You did not.',
+    'I stood outside your shed for three hours. Your mom gave me a sandwich.',
+    'Where were you. I had exact change.',
+    'I told everyone I was getting a {item} today.',
+    'I am home now. It was a quiet drive.',
+    'Your dad and I talked about gutters for two hours. You owe me.',
+  ],
+  reviews: {
+    good: [
+      'Honest seller. The {item} is exactly as bad as described.',
+      'Quick, polite, lives in a shed. Five stars.',
+      'Told me what was wrong with it before I found out myself. Refreshing.',
+      'Smooth pickup. There was a goose noise but nobody mentioned it.',
+      'Great {item}. My family has stopped asking questions.',
+      'Would buy from this shed again.',
+    ],
+    fine: [
+      'It is OK. The ad used a lot of adjectives.',
+      'The {item} is fine. I was promised a transformation.',
+      'Got home and noticed some things. Kept it anyway.',
+    ],
+    bad: [
+      'LIAR. I have seen the {item} with my own eyes.',
+      'The photo was the best part of this {item}.',
+      'Drove across town to be disappointed in person.',
+    ],
+    missed: ['Seller did not show up. To their own shed.', 'No show. Zero stars if I could.', 'I aged.'],
+  },
+} as const

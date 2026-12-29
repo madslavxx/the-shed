@@ -101,7 +101,7 @@ export function chooseSlot(ctx: Ctx, a: Extract<Action, { type: 'chooseSlot' }>)
   t.messages.push({ from: 'them', text: fill(rng.pick(LINES.booked), { when }), at: s.now })
   t.state = 'booked'
   s.flags.firstMeetup = true
-  const m = { id: id('m'), threadId: t.id, at: a.at, price: t.agreed, finalOffer: null, state: 'booked' as const, warned: false }
+  const m = { id: id('m'), threadId: t.id, at: a.at, price: t.agreed, finalOffer: null, state: 'booked' as const, warned: false, line: '' }
   s.meetups.push(m)
   for (const other of s.threads) {
     if (other === t || other.listingId !== listing.id || other.state === 'dead') continue

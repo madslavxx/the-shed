@@ -68,6 +68,8 @@ export interface Meetup {
   finalOffer: Cents | null
   state: 'booked' | 'waiting' | 'talking' | 'sold' | 'refused' | 'missed'
   warned: boolean
+  /** The last thing they said to your face, so a reload can pick up mid-conversation. */
+  line: string
 }
 
 export interface Review { stars: 1 | 2 | 3 | 4 | 5; text: string; at: number }
