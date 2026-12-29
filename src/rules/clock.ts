@@ -10,3 +10,10 @@ export function clockOf(now: number): Clock {
   const label = `${h % 12 || 12}:${String(minuteOfDay % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
   return { day, weekday: NAMES[(day - 1) % 7]!, minuteOfDay, label }
 }
+
+/** "3:30 PM", "tomorrow at 9:00 AM" or "Friday at 9:00 AM", seen from `now`. */
+export function whenLabel(now: number, at: number): string {
+  const days = Math.floor(at / DAY) - Math.floor(now / DAY)
+  const { label, weekday } = clockOf(at)
+  return days <= 0 ? label : days === 1 ? `tomorrow at ${label}` : `${weekday} at ${label}`
+}

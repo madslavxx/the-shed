@@ -13,7 +13,7 @@ export const bare = (seed = 1, fresh = false): GameState => {
   const s = newGame(seed)
   s.items = []
   if (!fresh) s.flags.firstReply = true
-  if (!fresh) s.flags.firstSale = true
+  if (!fresh) s.flags.firstMeetup = s.flags.firstSale = true
   return s
 }
 

@@ -18,7 +18,7 @@ export function parsePrice(text: string): Cents | null {
   return validPrice(cents) ? cents : null
 }
 
-const validPrice = (c: Cents) => Number.isInteger(c) && c > 0 && c <= T.MAX_PRICE
+export const validPrice = (c: Cents) => Number.isInteger(c) && c > 0 && c <= T.MAX_PRICE
 
 /** What a stranger reading the ad would think it is worth. */
 export function perceivedValue(item: Item, tone: Tone): Cents {

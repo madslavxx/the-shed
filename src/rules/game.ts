@@ -1,5 +1,6 @@
 import { T } from '../content/tuning'
 import { clockOf, DAY } from './clock'
+import { chooseSlot, readThread, reply, threadsMinute } from './haggle'
 import { firstCurb, pickUp, putDown, refreshCurb } from './items'
 import { listingsMinute, postListing, removeListing } from './listings'
 import { Rng } from './rng'
@@ -42,6 +43,10 @@ export class Game {
       case 'putDown': return putDown(this.ctx, a)
       case 'postListing': return postListing(this.ctx, a)
       case 'removeListing': return removeListing(this.ctx, a)
+      case 'reply': return reply(this.ctx, a)
+      case 'chooseSlot': return chooseSlot(this.ctx, a)
+      case 'read': return readThread(this.ctx, a)
+      case 'flag': this.ctx.s.flags[a.name] = true; return OK
       default: return no('Not yet.')
     }
   }
@@ -60,6 +65,7 @@ export class Game {
     s.now++
     if (s.now % DAY === T.MORNING_CHORES) refreshCurb(this.ctx)
     listingsMinute(this.ctx)
+    threadsMinute(this.ctx)
     emit({ type: 'minutePassed' })
     if (!this.asleep && s.now % DAY === T.PASS_OUT) this.sleepUntil(T.LATE_WAKE, true)
   }
