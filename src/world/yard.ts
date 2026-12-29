@@ -33,7 +33,7 @@ export function createYard(scene: Scene, game: Game, uses: YardUses) {
     const seen = new Set<string>()
     for (const item of game.state.items) {
       const { where } = item
-      if (where.at === 'hands' || where.at === 'pockets') continue
+      if (where.at !== 'curb' && where.at !== 'placed') continue
       seen.add(item.id)
       let m = models.get(item.id)
       if (!m) { m = buildItem(itemType(item.typeId).model); models.set(item.id, m); scene.add(m) }

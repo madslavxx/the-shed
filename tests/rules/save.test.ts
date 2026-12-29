@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
+import { rentsDueBy } from '../../src/rules/clock'
 import { Game, newGame } from '../../src/rules/game'
 import { decode, encode } from '../../src/rules/save'
 import { post } from './helpers'
@@ -40,5 +42,30 @@ it.each([
 })
 
 it('reports a higher version as newer', () => {
-  expect(decode(broken(s => { s.version = 2 }))).toEqual({ ok: false, reason: 'newer' })
+  expect(decode(broken(s => { s.version = 3 }))).toEqual({ ok: false, reason: 'newer' })
 })
+
+const fixture = (name: string) => readFileSync(`tests/fixtures/save-v1-${name}.json`, 'utf8')
+it.each(['fresh', 'booked', 'waiting', 'talking'])('upgrades a version 1 save: %s', name => {
+  const old = JSON.parse(fixture(name))
+  const r = decode(fixture(name)); if (!r.ok) throw new Error(r.reason)
+  expect(r.state).toMatchObject({ version: 2, cash: old.cash, now: old.now, owed: 0, owedSince: null, rentsTaken: rentsDueBy(old.now) })
+  expect(r.state.items).toEqual(old.items)
+  expect(r.state.meetups.every(m => m.place === 'shed' && m.comes)).toBe(true)
+  const g = new Game(r.state)
+  for (const m of g.state.meetups) if (m.state === 'talking') g.dispatch({ type: 'answer', meetupId: m.id, choice: 'accept' })
+  g.advance(3 * 1440)
+  expect(g.state.now).toBeGreaterThan(old.now + 1440)
+  expect(decode(encode(g.state)).ok).toBe(true)
+})
+it('knows which Fridays have passed', () => {
+  expect([0, 2 * 1440 + 1079, 2 * 1440 + 1080, 9 * 1440 + 1079, 9 * 1440 + 1080].map(rentsDueBy)).toEqual([0, 0, 1, 1, 2])
+})
+it.each([['now', 480.5], ['nextId', 1.5], ['cash', 10.5], ['owed', -1], ['version', 1.5]])('refuses %s = %d', (k, v) => {
+  expect(decode(JSON.stringify({ ...newGame(1), [k]: v }))).toEqual({ ok: false, reason: 'corrupt' })
+})
+it.each([
+  ['a curb that does not exist', broken(s => { s.items[0].where = { at: 'curb', spot: 99 } })],
+  ['a meetup without its conversation', broken(s => { s.meetups = [{ ...s.meetups[0], state: 'booked', threadId: 'nobody' }] })],
+  ['an open ad for something that is gone', broken(s => { s.listings[0].status = 'live'; s.listings[0].itemId = 'nothing' })],
+])('refuses %s', (_, text) => { expect(decode(text)).toEqual({ ok: false, reason: 'corrupt' }) })

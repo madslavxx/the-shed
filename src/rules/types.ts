@@ -2,12 +2,13 @@ export type Cents = number
 export type Condition = 'junk' | 'worn' | 'good' | 'likeNew'
 export type Size = 'small' | 'medium' | 'bulky'
 export type Tone = 'honest' | 'hyped' | 'lying'
-export type BuyerKind = 'ordinary' | 'lowballer'
+export type BuyerKind = 'ordinary' | 'lowballer' | 'noShow' | 'trader' | 'oversharer'
 
 export type Where =
   | { at: 'curb'; spot: number }
   | { at: 'hands' }
   | { at: 'pockets' }
+  | { at: 'bike' }
   | { at: 'placed'; zone: 'shed' | 'yard'; x: number; z: number; yaw: number }
 
 export interface Item {
@@ -32,6 +33,8 @@ export interface Listing {
   price: Cents
   postedAt: number
   status: 'live' | 'agreed' | 'sold' | 'removed'
+  /** Also offered to people out of town, by post. */
+  ships: boolean
 }
 
 export interface Buyer {
@@ -58,6 +61,8 @@ export interface Thread {
   unread: boolean
   /** When the buyer will answer what you last said, and what you said. */
   pending: { at: number; ask: Cents } | null
+  /** What they offer instead of money. */
+  trade: { typeId: string; condition: Condition } | null
 }
 
 export interface Meetup {
@@ -66,16 +71,67 @@ export interface Meetup {
   at: number
   price: Cents
   finalOffer: Cents | null
-  state: 'booked' | 'waiting' | 'talking' | 'sold' | 'refused' | 'missed'
+  state: 'booked' | 'waiting' | 'talking' | 'sold' | 'refused' | 'missed' | 'noShow'
   warned: boolean
   /** The last thing they said to your face, so a reload can pick up mid-conversation. */
   line: string
+  place: 'shed' | 'gas'
+  /** Whether they really mean to turn up. Never shown. */
+  comes: boolean
+  /** Extra minutes they agreed to wait. */
+  extra: number
+  /** How much of their life story you have listened to. */
+  heard: number
 }
+
+/** Something you are buying from someone else's ad. */
+export interface Purchase {
+  id: string
+  adKey: string
+  typeId: string
+  claims: Condition
+  /** What it is really like. Shown once you are standing in front of it. */
+  condition: Condition
+  title: string
+  seller: string
+  asking: Cents
+  /** The least they would take. Never shown. */
+  lowest: Cents
+  offer: Cents
+  patience: number
+  messages: Message[]
+  driveway: number
+  /** Collect it before this, or somebody else does. */
+  until: number | null
+  pending: { at: number; offer: Cents } | null
+  unread: boolean
+  state: 'open' | 'agreed' | 'collected' | 'walked' | 'dead'
+}
+
+/** Something sold to a stranger out of town, by post. */
+export interface Order {
+  id: string
+  listingId: string
+  itemId: string
+  typeId: string
+  buyer: string
+  price: Cents
+  postage: Cents
+  /** How many condition steps the ad lied by. */
+  lie: number
+  shipBy: number
+  payAt: number | null
+  refundAt: number | null
+  state: 'ordered' | 'sent' | 'paid' | 'refunded' | 'cancelled'
+}
+
+/** Something you did to somebody. The town talks. */
+export interface Deed { kind: 'sold' | 'lied' | 'missed' | 'listened' | 'refunded'; name: string; typeId: string; at: number }
 
 export interface Review { stars: 1 | 2 | 3 | 4 | 5; text: string; at: number }
 
 export interface GameState {
-  version: 1
+  version: 2
   seed: number
   rng: number
   nextId: number
@@ -90,6 +146,17 @@ export interface GameState {
   stats: { sold: number; earned: Cents }
   worth: { day: number; total: Cents }[]
   flags: Record<string, boolean>
+  /** Owed to your parents, since when, and what for. */
+  owed: Cents
+  owedSince: number | null
+  fridge: { text: string; amount: Cents; at: number }[]
+  rentsTaken: number
+  bike: { x: number; z: number; yaw: number }
+  thrift: { typeId: string; condition: Condition; price: Cents; sold: boolean }[]
+  pawned: { typeId: string; at: number }[]
+  purchases: Purchase[]
+  orders: Order[]
+  deeds: Deed[]
 }
 
 export type Result = { ok: true } | { ok: false; reason: string }

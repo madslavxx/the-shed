@@ -36,7 +36,12 @@ export function createStorage(backend: Storage | null = browserStorage()) {
       try { text = backend!.getItem(SAVE_KEY) } catch { return null }
       if (text === null) return null
       const result = decode(text)
-      if (result.ok) return result.state
+      if (result.ok) {
+        // Keep what an older version wrote, in case going back is ever needed.
+        const { version } = JSON.parse(text) as { version: number }
+        if (version < result.state.version) try { backend!.setItem(`${SAVE_KEY}-v${version}`, text) } catch { /* no room for a spare */ }
+        return result.state
+      }
       loadProblem = result.reason
       try { backend!.setItem(`${SAVE_KEY}-broken`, text) } catch { /* nothing more we can do */ }
       return null

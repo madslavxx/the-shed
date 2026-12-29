@@ -6,8 +6,8 @@ const start = (now: number, meetAt: number) => {
   const s = bare(1, true); s.now = now
   const item = give(s, 'lamp', shed); const game = new Game(s)
   game.dispatch(post(item.id, 2000)); s.listings[0]!.status = 'agreed'
-  s.threads.push({ id: 't', listingId: s.listings[0]!.id, offer: 2000, agreed: 2000, slots: [], state: 'booked', unread: false, pending: null, messages: [{ from: 'them', text: 'hi', at: now }], buyer: { id: 'b', name: 'Gary', kind: 'ordinary', max: 3000, patience: 2, look: 9 } })
-  s.meetups.push({ id: 'm', threadId: 't', at: meetAt, price: 2000, finalOffer: null, state: 'booked', warned: false, line: '' })
+  s.threads.push({ id: 't', listingId: s.listings[0]!.id, offer: 2000, agreed: 2000, slots: [], state: 'booked', unread: false, pending: null, trade: null, messages: [{ from: 'them', text: 'hi', at: now }], buyer: { id: 'b', name: 'Gary', kind: 'ordinary', max: 3000, patience: 2, look: 9 } })
+  s.meetups.push({ id: 'm', threadId: 't', at: meetAt, price: 2000, finalOffer: null, state: 'booked', warned: false, line: '', place: 'shed', comes: true, extra: 0, heard: 0 })
   const tell = vi.fn(); const late = vi.fn()
   return { s, game, news: createBuyerNews(game, { tell, late }), tell, late, said: () => tell.mock.calls.map(c => c.join(' ')) }
 }

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, it, vi } from 'vitest'
 import { createStorage, importFile, SAVE_KEY } from '../../src/platform/storage'
 import { newGame } from '../../src/rules/game'
@@ -14,7 +15,7 @@ const memory = (start: Record<string, string> = {}) => {
 }
 const withPhoto = () => {
   const s = newGame(1)
-  s.listings.push({ id: 'l', itemId: s.items[0]!.id, photo: 'data:big', photoScore: 1, tone: 'honest', title: 'x', price: 100, postedAt: 480, status: 'live' })
+  s.listings.push({ id: 'l', itemId: s.items[0]!.id, photo: 'data:big', photoScore: 1, tone: 'honest', title: 'x', price: 100, postedAt: 480, status: 'live', ships: false })
   return s
 }
 
@@ -76,4 +77,12 @@ it('notices when storage fills up later, and when there is room again', () => {
   expect(store.save(newGame(1))).toBe(false); expect(store.works).toBe(false)
   m.setItem.mockImplementation((k: string, v: string) => { m.data.set(k, v) })
   expect(store.save(newGame(1))).toBe(true); expect(store.works).toBe(true)
+})
+
+it('keeps a spare of a save from an older version', () => {
+  const m = memory(); const store = createStorage(m)
+  const old = readFileSync('tests/fixtures/save-v1-booked.json', 'utf8')
+  m.data.set('the-shed/save', old)
+  expect(store.load()!.version).toBe(2)
+  expect(m.data.get('the-shed/save-v1')).toBe(old)
 })

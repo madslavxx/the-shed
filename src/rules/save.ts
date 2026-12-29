@@ -1,7 +1,9 @@
 import { ITEM_TYPES } from '../content/itemTypes'
+import { BIKE_HOME, CURBS, DRIVEWAYS } from '../content/places'
+import { rentsDueBy } from './clock'
 import type { GameState } from './types'
 
-const VERSION = 1
+const VERSION = 2
 
 export type Decoded = { ok: true; state: GameState } | { ok: false; reason: 'corrupt' | 'newer' }
 
@@ -9,47 +11,98 @@ export const encode = (s: Readonly<GameState>): string => JSON.stringify(s)
 
 type Check = (v: unknown) => boolean
 const num: Check = v => typeof v === 'number' && Number.isFinite(v)
-const count: Check = v => num(v) && (v as number) >= 0
+const whole: Check = v => Number.isInteger(v)
+/** Times, money and tallies. A fraction in any of these could stop the clock for good. */
+const count: Check = v => whole(v) && (v as number) >= 0
+const share: Check = v => num(v) && (v as number) >= 0
 const text: Check = v => typeof v === 'string'
 const flag: Check = v => typeof v === 'boolean'
 const oneOf = (...options: unknown[]): Check => v => options.includes(v)
 const orNull = (c: Check): Check => v => v === null || c(v)
+const below = (n: number): Check => v => count(v) && (v as number) < n
 const list = (c: Check, min = 0): Check => v => Array.isArray(v) && v.length >= min && v.every(c)
 const shape = (fields: Record<string, Check>): Check => v =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
   && Object.entries(fields).every(([k, c]) => c((v as Record<string, unknown>)[k]))
 const map = (c: Check): Check => v => typeof v === 'object' && v !== null && !Array.isArray(v) && Object.values(v).every(c)
 
+const typeId: Check = v => ITEM_TYPES.some(t => t.id === v)
+const condition = oneOf('junk', 'worn', 'good', 'likeNew')
+const messages = list(shape({ from: oneOf('me', 'them'), text, at: count }), 1)
+
 const where: Check = v =>
-  shape({ at: oneOf('hands', 'pockets') })(v)
-  || shape({ at: oneOf('curb'), spot: count })(v)
+  shape({ at: oneOf('hands', 'pockets', 'bike') })(v)
+  || shape({ at: oneOf('curb'), spot: below(CURBS.length) })(v)
   || shape({ at: oneOf('placed'), zone: oneOf('shed', 'yard'), x: num, z: num, yaw: num })(v)
 
 const state = shape({
   seed: num, rng: count, nextId: count, now: count, cash: count,
-  items: list(shape({
-    id: text, typeId: oneOf(...ITEM_TYPES.map(t => t.id)), condition: oneOf('junk', 'worn', 'good', 'likeNew'),
-    paid: count, where, since: num, caught: count,
-  })),
+  items: list(shape({ id: text, typeId, condition, paid: count, where, since: whole, caught: count })),
   listings: list(shape({
-    id: text, itemId: text, photo: orNull(text), photoScore: count, tone: oneOf('honest', 'hyped', 'lying'), title: text,
-    price: count, postedAt: count, status: oneOf('live', 'agreed', 'sold', 'removed'),
+    id: text, itemId: text, photo: orNull(text), photoScore: share, tone: oneOf('honest', 'hyped', 'lying'), title: text,
+    price: count, postedAt: count, status: oneOf('live', 'agreed', 'sold', 'removed'), ships: flag,
   })),
   threads: list(shape({
     id: text, listingId: text, offer: count, agreed: orNull(count), slots: list(count), unread: flag,
-    state: oneOf('open', 'scheduling', 'booked', 'dead'), pending: orNull(shape({ at: count, ask: count })),
-    messages: list(shape({ from: oneOf('me', 'them'), text, at: count }), 1),
-    buyer: shape({ id: text, name: text, kind: oneOf('ordinary', 'lowballer'), max: count, patience: num, look: count }),
+    state: oneOf('open', 'scheduling', 'booked', 'dead'), pending: orNull(shape({ at: count, ask: count })), messages,
+    buyer: shape({
+      id: text, name: text, kind: oneOf('ordinary', 'lowballer', 'noShow', 'trader', 'oversharer'), max: count, patience: whole, look: count,
+    }),
+    trade: orNull(shape({ typeId, condition })),
   })),
   meetups: list(shape({
     id: text, threadId: text, at: count, price: count, finalOffer: orNull(count), warned: flag, line: text,
-    state: oneOf('booked', 'waiting', 'talking', 'sold', 'refused', 'missed'),
+    state: oneOf('booked', 'waiting', 'talking', 'sold', 'refused', 'missed', 'noShow'),
+    place: oneOf('shed', 'gas'), comes: flag, extra: count, heard: count,
   })),
   reviews: list(shape({ stars: oneOf(1, 2, 3, 4, 5), text, at: count })),
   stats: shape({ sold: count, earned: count }),
-  worth: list(shape({ day: count, total: num })),
+  worth: list(shape({ day: count, total: whole })),
   flags: map(flag),
+  owed: count, owedSince: orNull(count), rentsTaken: count,
+  fridge: list(shape({ text, amount: whole, at: count })),
+  bike: shape({ x: num, z: num, yaw: num }),
+  thrift: list(shape({ typeId, condition, price: count, sold: flag })),
+  pawned: list(shape({ typeId, at: count })),
+  purchases: list(shape({
+    id: text, adKey: text, typeId, claims: condition, condition, title: text, seller: text, asking: count, lowest: count, offer: count,
+    patience: whole, messages, driveway: below(DRIVEWAYS.length), until: orNull(count), pending: orNull(shape({ at: count, offer: count })),
+    unread: flag, state: oneOf('open', 'agreed', 'collected', 'walked', 'dead'),
+  })),
+  orders: list(shape({
+    id: text, listingId: text, itemId: text, typeId, buyer: text, price: count, postage: count, lie: count, shipBy: count,
+    payAt: orNull(count), refundAt: orNull(count), state: oneOf('ordered', 'sent', 'paid', 'refunded', 'cancelled'),
+  })),
+  deeds: list(shape({ kind: oneOf('sold', 'lied', 'missed', 'listened', 'refunded'), name: text, typeId, at: count })),
 })
+
+/** Everything still going on must point at something that exists. */
+function joinsUp(s: GameState): boolean {
+  const items = new Set(s.items.map(i => i.id))
+  const listings = new Set(s.listings.map(l => l.id))
+  const threads = new Set(s.threads.map(t => t.id))
+  const active = ['booked', 'waiting', 'talking']
+  return s.listings.every(l => (l.status !== 'live' && l.status !== 'agreed') || items.has(l.itemId))
+    && s.threads.every(t => t.state === 'dead' || listings.has(t.listingId))
+    && s.meetups.every(m => !active.includes(m.state) || threads.has(m.threadId))
+    && s.orders.every(o => o.state !== 'ordered' || items.has(o.itemId))
+}
+
+type Loose = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
+const each = (v: unknown, extra: Loose) => (Array.isArray(v) ? v.map(x => ({ ...extra, ...x })) : v)
+
+/** One step for each version, from the oldest on. A step only fills in what that version did not have. */
+const UPGRADES: ((s: Loose) => Loose)[] = [
+  s => ({
+    ...s, version: 2,
+    listings: each(s.listings, { ships: false }),
+    threads: each(s.threads, { trade: null }),
+    meetups: each(s.meetups, { place: 'shed', comes: true, extra: 0, heard: 0 }),
+    // No back rent for weeks when there was no rent.
+    owed: 0, owedSince: null, fridge: [], rentsTaken: typeof s.now === 'number' ? rentsDueBy(s.now) : 0,
+    bike: { ...BIKE_HOME }, thrift: [], pawned: [], purchases: [], orders: [], deeds: [],
+  }),
+]
 
 /** Reads a save, refusing anything that could put impossible values into a running game. */
 export function decode(source: string): Decoded {
@@ -57,5 +110,9 @@ export function decode(source: string): Decoded {
   try { v = JSON.parse(source) } catch { return { ok: false, reason: 'corrupt' } }
   if (!shape({ version: num })(v)) return { ok: false, reason: 'corrupt' }
   if ((v as { version: number }).version > VERSION) return { ok: false, reason: 'newer' }
-  return state(v) ? { ok: true, state: v as GameState } : { ok: false, reason: 'corrupt' }
+  const { version } = v as { version: number }
+  if (!Number.isInteger(version) || version < 1) return { ok: false, reason: 'corrupt' }
+  let s = v as Loose
+  for (const upgrade of UPGRADES.slice(version - 1)) s = upgrade(s)
+  return state(s) && joinsUp(s as GameState) ? { ok: true, state: s as GameState } : { ok: false, reason: 'corrupt' }
 }

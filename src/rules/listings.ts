@@ -43,7 +43,7 @@ export function postListing({ s, id }: Ctx, a: Extract<Action, { type: 'postList
   if (!validPrice(a.price)) return no('Enter a price like 40 or 39.99.')
   s.listings.push({
     id: id('l'), itemId: item.id, photo: a.photo, photoScore: a.photo ? Math.max(0, Math.min(1, a.photoScore)) : 0,
-    tone: a.tone, title: a.title.trim().slice(0, 60) || itemType(item.typeId).name, price: a.price, postedAt: s.now, status: 'live',
+    tone: a.tone, title: a.title.trim().slice(0, 60) || itemType(item.typeId).name, price: a.price, postedAt: s.now, status: 'live', ships: false,
   })
   return OK
 }
@@ -73,7 +73,7 @@ function openThread(ctx: Ctx, l: Listing, item: Item, kind: BuyerKind, first: bo
   })
   const t: Thread = {
     id: id('t'), listingId: l.id, buyer, messages: [{ from: 'them', text, at: s.now }], offer, agreed: null, slots: [],
-    state: 'open', unread: true, pending: null,
+    state: 'open', unread: true, pending: null, trade: null,
   }
   s.threads.push(t)
   emit({ type: 'threadOpened', threadId: t.id })
@@ -84,7 +84,7 @@ function mock(ctx: Ctx, l: Listing, item: Item): void {
   const t: Thread = {
     id: id('t'), listingId: l.id, buyer: makeBuyer(ctx, 'ordinary', perceivedValue(item, l.tone)),
     messages: [{ from: 'them', text: rng.pick(LINES.mock), at: s.now }], offer: 0, agreed: null, slots: [],
-    state: 'dead', unread: true, pending: null,
+    state: 'dead', unread: true, pending: null, trade: null,
   }
   s.threads.push(t)
   emit({ type: 'threadOpened', threadId: t.id })

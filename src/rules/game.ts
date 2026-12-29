@@ -1,3 +1,4 @@
+import { BIKE_HOME } from '../content/places'
 import { T } from '../content/tuning'
 import { clockOf, DAY } from './clock'
 import { chooseSlot, readThread, reply, threadsMinute } from './haggle'
@@ -10,9 +11,10 @@ import { type Action, type Ctx, type GameEvent, type GameState, no, OK, type Res
 
 export function newGame(seed: number): GameState {
   const s: GameState = {
-    version: 1, seed, rng: seed >>> 0, nextId: 1, now: T.WAKE, cash: T.START_CASH,
+    version: 2, seed, rng: seed >>> 0, nextId: 1, now: T.WAKE, cash: T.START_CASH,
     items: [], listings: [], threads: [], meetups: [], reviews: [],
     stats: { sold: 0, earned: 0 }, worth: [], flags: {},
+    owed: 0, owedSince: null, fridge: [], rentsTaken: 0, bike: { ...BIKE_HOME }, thrift: [], pawned: [], purchases: [], orders: [], deeds: [],
   }
   firstCurb(makeCtx(s, () => {}))
   recordWorth(s)

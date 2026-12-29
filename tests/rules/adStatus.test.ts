@@ -14,7 +14,7 @@ const listed = (ratio = 1, over: Parameters<typeof post>[2] = {}, now = 600) => 
   return { s, g, item, l: s.listings[0]! }
 }
 const thread = (listingId: string, state: Thread['state']): Thread =>
-  ({ id: 't', listingId, offer: 0, agreed: null, slots: [], state, unread: true, pending: null, messages: [], buyer: { id: 'b', name: 'G', kind: 'ordinary', max: 2000, patience: 2, look: 1 } })
+  ({ id: 't', listingId, offer: 0, agreed: null, slots: [], state, unread: true, pending: null, trade: null, messages: [], buyer: { id: 'b', name: 'G', kind: 'ordinary', max: 2000, patience: 2, look: 1 } })
 
 it('counts views that start at once and never go down', () => {
   const { s, l } = listed()

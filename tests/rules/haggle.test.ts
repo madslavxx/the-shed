@@ -143,7 +143,7 @@ describe('booking', () => {
   })
   it('never offers a time within an hour of another meetup', () => {
     const { s, g, t } = withThreads(1)
-    for (let at = 0; at < 1440 * 2; at += 240) s.meetups.push({ id: 'm' + at, threadId: 'x', at, price: 1, finalOffer: null, state: 'booked', warned: false, line: '' })
+    for (let at = 0; at < 1440 * 2; at += 240) s.meetups.push({ id: 'm' + at, threadId: 'x', at, price: 1, finalOffer: null, state: 'booked', warned: false, line: '', place: 'shed', comes: true, extra: 0, heard: 0 })
     g.dispatch({ type: 'reply', threadId: t.id, move: 'accept' })
     for (const slot of t.slots) for (const m of s.meetups) expect(Math.abs(slot - m.at)).toBeGreaterThanOrEqual(60)
   })

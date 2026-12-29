@@ -14,11 +14,11 @@ const booked = ({ seed = 1, fresh = false, tone = 'honest', condition = 'good', 
   const listing = s.listings[0]!
   listing.status = 'agreed'
   s.threads.push({
-    id: 't', listingId: listing.id, offer: 2000, agreed: 2000, slots: [], state: 'booked', unread: false, pending: null,
+    id: 't', listingId: listing.id, offer: 2000, agreed: 2000, slots: [], state: 'booked', unread: false, pending: null, trade: null,
     messages: [{ from: 'them', text: 'hi', at: s.now }],
     buyer: { id: 'b', name: 'Gary', kind: 'ordinary', max: 3000, patience: 2, look: 1 },
   })
-  s.meetups.push({ id: 'm', threadId: 't', at: s.now + inMinutes, price: 2000, finalOffer: null, state: 'booked', warned: false, line: '' })
+  s.meetups.push({ id: 'm', threadId: 't', at: s.now + inMinutes, price: 2000, finalOffer: null, state: 'booked', warned: false, line: '', place: 'shed', comes: true, extra: 0, heard: 0 })
   const seen: GameEvent[] = []
   g.on(e => { if (e.type !== 'minutePassed') seen.push(e) })
   return { s, g, item, listing, m: s.meetups[0]!, seen, types: () => seen.map(e => e.type) }

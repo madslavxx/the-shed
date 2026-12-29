@@ -17,3 +17,7 @@ export function whenLabel(now: number, at: number): string {
   const { label, weekday } = clockOf(at)
   return days <= 0 ? label : days === 1 ? `tomorrow at ${label}` : `${weekday} at ${label}`
 }
+
+/** Rent falls due on Fridays at 6 PM. Day 3 is the first Friday. */
+export const RENT_FIRST = 2 * DAY + 18 * 60
+export const rentsDueBy = (now: number) => Math.max(0, Math.floor((now - RENT_FIRST) / (7 * DAY)) + 1)

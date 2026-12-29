@@ -7,8 +7,8 @@ import { bare, Game, give, post, shed } from '../rules/helpers'
 const start = (state: 'booked' | 'waiting' = 'booked') => {
   const s = bare(1, true); const item = give(s, 'lamp', shed); const game = new Game(s)
   game.dispatch(post(item.id, 2000)); s.listings[0]!.status = 'agreed'
-  s.threads.push({ id: 't', listingId: s.listings[0]!.id, offer: 2000, agreed: 2000, slots: [], state: 'booked', unread: false, pending: null, messages: [{ from: 'them', text: 'hi', at: 0 }], buyer: { id: 'b', name: 'Gary', kind: 'ordinary', max: 3000, patience: 2, look: 9 } })
-  s.meetups.push({ id: 'm', threadId: 't', at: s.now + 1, price: 2000, finalOffer: null, state, warned: true, line: '' })
+  s.threads.push({ id: 't', listingId: s.listings[0]!.id, offer: 2000, agreed: 2000, slots: [], state: 'booked', unread: false, pending: null, trade: null, messages: [{ from: 'them', text: 'hi', at: 0 }], buyer: { id: 'b', name: 'Gary', kind: 'ordinary', max: 3000, patience: 2, look: 9 } })
+  s.meetups.push({ id: 'm', threadId: 't', at: s.now + 1, price: 2000, finalOffer: null, state, warned: true, line: '', place: 'shed', comes: true, extra: 0, heard: 0 })
   const scene = new Scene(); const buyers = createBuyers(scene, game, { talk() {} })
   const me = new Vector3(0, 1.65, 0)
   const walk = (seconds: number) => { for (let t = 0; t < seconds; t += 0.05) buyers.update(0.05, me) }
