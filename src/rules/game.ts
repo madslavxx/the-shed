@@ -1,15 +1,20 @@
 import { T } from '../content/tuning'
 import { clockOf, DAY } from './clock'
+import { firstCurb, pickUp, putDown, refreshCurb } from './items'
 import { Rng } from './rng'
 import { type Action, type Ctx, type GameEvent, type GameState, no, OK, type Result } from './types'
 
 export function newGame(seed: number): GameState {
-  return {
+  const s: GameState = {
     version: 1, seed, rng: seed >>> 0, nextId: 1, now: T.WAKE, cash: T.START_CASH,
     items: [], listings: [], threads: [], meetups: [], reviews: [],
     stats: { sold: 0, earned: 0 }, worth: [], flags: {},
   }
+  firstCurb(makeCtx(s, () => {}))
+  return s
 }
+
+const makeCtx = (s: GameState, emit: Ctx['emit']): Ctx => ({ s, rng: new Rng(s), emit, id: prefix => `${prefix}${s.nextId++}` })
 
 /** Owns all game state. The world and the computer send actions here and listen for what happened. */
 export class Game {
@@ -19,12 +24,7 @@ export class Game {
   private asleep = false
 
   constructor(state: GameState) {
-    this.ctx = {
-      s: state,
-      rng: new Rng(state),
-      emit: e => { for (const cb of [...this.listeners]) cb(e) },
-      id: prefix => `${prefix}${state.nextId++}`,
-    }
+    this.ctx = makeCtx(state, e => { for (const cb of [...this.listeners]) cb(e) })
   }
 
   get state(): Readonly<GameState> { return this.ctx.s }
@@ -37,6 +37,8 @@ export class Game {
   dispatch(a: Action): Result {
     switch (a.type) {
       case 'sleep': return this.sleep()
+      case 'pickUp': return pickUp(this.ctx, a)
+      case 'putDown': return putDown(this.ctx, a)
       default: return no('Not yet.')
     }
   }
@@ -53,6 +55,7 @@ export class Game {
   private minute(): void {
     const { s, emit } = this.ctx
     s.now++
+    if (s.now % DAY === T.MORNING_CHORES) refreshCurb(this.ctx)
     emit({ type: 'minutePassed' })
     if (!this.asleep && s.now % DAY === T.PASS_OUT) this.sleepUntil(T.LATE_WAKE, true)
   }
