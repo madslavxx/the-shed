@@ -13,7 +13,7 @@ import { clockOf } from './rules/clock'
 import { Game, newGame } from './rules/game'
 import { dealOf } from './rules/meetups'
 import { dueNote, objective } from './rules/objective'
-import type { Item } from './rules/types'
+import type { Action, Item } from './rules/types'
 import { nextPopup } from './rules/worth'
 import { createBuyerNews } from './ui/buyerNews'
 import { showBurst } from './ui/burst'
@@ -35,6 +35,7 @@ import { createPhotos, PHOTO_FOV } from './world/photo'
 import { lightAt } from './world/daylight'
 import { EYE, type PlayerState, stepPlayer, turnPlayer } from './world/player'
 import { createComicRenderer } from './world/renderer'
+import { createBike } from './world/riding'
 import { createTown } from './world/town'
 import { createYard, radiusOf } from './world/yard'
 
@@ -63,6 +64,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   /** False if the browser would not take it. Says so once, not every minute. */
   const save = (): boolean => {
     if (!playing) return false
+    bike.park()
     const kept = storage.save(game.state)
     if (!kept && !warned) cannotSave()
     warned = !kept
@@ -155,6 +157,20 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   const town = createTown(scene, game, {
     buy: index => { const r = game.dispatch({ type: 'buyThrift', index }); if (!r.ok) hud.toast(r.reason); else sound.kaching() },
     inspect: id => { const r = game.dispatch({ type: 'collect', purchaseId: id }); if (!r.ok) hud.toast(r.reason) },
+  })
+  const getOn = () => {
+    if (game.state.items.some(i => i.where.at === 'hands')) { hud.toast('Your hands are full. Strap it on or put it down.'); return }
+    pocketPick = null
+    showHeld()
+    bike.mount()
+    if (bike.riding) me = { ...me, x: bike.riding.x, z: bike.riding.z, yaw: bike.riding.yaw, pitch: -0.12 }
+  }
+  const getOff = () => { me = { ...me, ...bike.dismount() } }
+  const tryTo = (action: Action) => { const r = game.dispatch(action); if (!r.ok) hud.toast(r.reason); return r.ok }
+  const bike = createBike(scene, game, {
+    ride: getOn,
+    strap: () => { tryTo({ type: 'strap' }) },
+    take: () => { tryTo({ type: 'unstrap' }) },
   })
   game.on(e => {
     if (e.type === 'loaded') {
@@ -253,6 +269,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   }
   input.onPress('KeyF', () => {
     if (busy) return
+    if (bike.riding) { if (input.mode === 'walk') sound.bell(); return }
     if (input.mode === 'photo') lowerCamera('walk')
     else if (input.mode === 'walk') raiseCamera()
   })
@@ -324,16 +341,18 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
 
   // ---- Keys
   let target: Target | null = null
+  const targetsNow = () => [...yard.targets(), ...town.targets(), ...bike.targets(), ...buyers.targets()]
   const frozen = () => busy || input.mode !== 'walk'
   input.onPress('KeyE', () => {
     if (frozen()) return
+    if (bike.riding) { getOff(); return }
     const item = heldItem()
     const isItem = target && game.state.items.some(i => i.id === target!.id)
     if (target && !(item && isItem)) target.use()
     else if (item) putDown(item)
   })
   input.onPress('KeyQ', () => {
-    if (frozen() || game.state.items.some(i => i.where.at === 'hands')) return
+    if (frozen() || bike.riding || game.state.items.some(i => i.where.at === 'hands')) return
     const list = [null, ...game.state.items.filter(i => i.where.at === 'pockets').map(i => i.id)]
     pocketPick = list[(list.indexOf(pocketPick) + 1) % list.length]!
     showHeld()
@@ -376,10 +395,20 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
         const bulky = !!item && itemType(item.typeId).size === 'bulky'
         const move = input.move()
         const before = me
-        me = turnPlayer(stepPlayer(me, bulky ? { ...move, run: false } : move, dt, [...yard.walls, ...town.walls(me), ...buyers.walls()], bulky ? 0.5 : 1), look, settings.get().mouseSpeed)
+        const walls = [...yard.walls, ...town.walls(me), ...buyers.walls(), ...bike.walls()]
+        me = turnPlayer(me, look, settings.get().mouseSpeed)
+        if (bike.riding) {
+          const from = bike.riding.yaw
+          bike.step(move, dt, walls, me.yaw)
+          // Your head turns with the handlebars.
+          me = { ...me, x: bike.riding.x, z: bike.riding.z, yaw: me.yaw + (move.right ? bike.riding.yaw - from : 0) }
+        } else me = stepPlayer(me, bulky ? { ...move, run: false } : move, dt, walls, bulky ? 0.5 : 1)
         walked += Math.hypot(me.x - before.x, me.z - before.z)
       }
-      camera.position.set(me.x, EYE + Math.sin(walked * 4.4) * 0.022, me.z)
+      const on = bike.riding
+      // On the bike you sit over the back wheel, where you can see the handlebars.
+      if (on) camera.position.set(me.x + Math.sin(on.yaw) * 0.55, EYE + Math.sin(walked * 1.6) * 0.012, me.z + Math.cos(on.yaw) * 0.55)
+      else camera.position.set(me.x, EYE + Math.sin(walked * 4.4) * 0.022, me.z)
       camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ')
       camera.updateMatrixWorld()
       if (held) held.model.quaternion.slerp(sway.setFromAxisAngle(new Vector3(0, 1, 0), 0.45 + Math.sin(walked * 2.2) * 0.05), 0.2)
@@ -390,7 +419,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     }
     move.step(dt)
     if (mode !== 'paused') buyers.update(dt, camera.position, mode === 'talk')
-    target = mode === 'walk' && !busy ? pickTarget(camera, [...yard.targets(), ...town.targets(), ...buyers.targets()]) : null
+    target = mode === 'walk' && !busy && !bike.riding ? pickTarget(camera, targetsNow()) : null
     yard.update(camera.position)
     town.update(camera.position)
 
@@ -400,9 +429,9 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     hud.set({
       objective: objective(s),
       show: mode === 'walk' || mode === 'talk', cash: s.cash, time: `${clock.weekday.slice(0, 3)} ${clock.label}`, dot: mode === 'walk',
-      prompt: mode !== 'walk' || busy ? '' : target && !(item && targetIsItem) ? target.prompt : item ? `[E] Put down ${itemType(item.typeId).name}` : '',
+      prompt: mode !== 'walk' || busy ? '' : bike.riding ? '[E] Get off' : target && !(item && targetIsItem) ? target.prompt : item ? `[E] Put down ${itemType(item.typeId).name}` : '',
       pockets: pockets ? `Pockets ${pockets}/${T.POCKETS}  [Q] take out` : '',
-      hint: mode !== 'walk' ? '' : input.dragLook ? 'Drag to look around, or click to hold the mouse' : targetIsItem && !item && s.items.some(i => i.id === target!.id && i.where.at === 'placed') ? '[F] Take a photo' : '',
+      hint: mode !== 'walk' ? '' : bike.riding ? '[F] Ring the bell' : input.dragLook ? 'Drag to look around, or click to hold the mouse' : targetIsItem && !item && s.items.some(i => i.id === target!.id && i.where.at === 'placed') ? '[F] Take a photo' : '',
     })
     comic.render(scene, camera)
   }).start()
@@ -422,13 +451,13 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     onPlay={() => begin(fresh())} onContinue={() => { if (saved) begin(saved) }} />)
 
   return {
-    game, input, camera, yard, town, comic, buyers, photos, desktop, storage,
+    game, input, camera, yard, town, bike, comic, buyers, photos, desktop, storage,
     place(p: Partial<PlayerState>) { me = { ...me, ...p } },
     /** For tests: lets time pass. */
     skip(minutes: number) { game.advance(minutes) },
     /** For tests: stands you in front of something, looking at it. */
     look(id: string): boolean {
-      const targets = [...yard.targets(), ...town.targets(), ...buyers.targets()]
+      const targets = targetsNow()
       const found = targets.find(t => t.id === id)
       if (!found) return false
       const middle = new Box3().setFromObject(found.object).getCenter(new Vector3())

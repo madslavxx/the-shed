@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Group, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three'
+import { CatmullRomCurve3, Group, PlaneGeometry, TubeGeometry, Vector3 } from 'three'
 import { CURBS } from '../../content/places'
 import { HOUSE, STREET, YARD } from '../layout'
 import { TOWN } from '../townMap'
@@ -64,7 +64,7 @@ function bits(): Parts {
     .box(0.1, 0.012, 0.61, C.trim, [3.9, 0.556, 2.4], [0, 0.35, 0]).box(0.1, 0.012, 0.51, C.trim, [3.95, 1.01, 2.38], [0, -0.15, 0])
   const bin = (x: number, z: number, s: number, tilt: number) => p.cyl(0.34 * s, 0.28 * s, 0.95 * s, C.metal, [x, 0.48 * s, z], [0, 0, tilt], 12)
     .cyl(0.38 * s, 0.38 * s, 0.07, C.metal, [x + 0.03, 1 * s, z], [0, 0, tilt + 0.14], 12).box(0.16, 0.05, 0.05, C.black, [x + 0.03, 1.06 * s, z], [0, 0, tilt + 0.14])
-  bin(-3.7, 1.4, 1, 0.05); bin(2.85, 12.6, 0.85, -0.03); bin(3.3, 12.55, 0.78, 0.04)
+  bin(-4.7, 1.4, 1, 0.05); bin(2.85, 12.6, 0.85, -0.03); bin(3.3, 12.55, 0.78, 0.04)
   // The cord that makes all of this possible.
   const cord = ([[HOUSE.x - 3.5, 0.5, 5.2], [5, 0.05, 4.6], [3.6, 0.03, 3.6], [2.6, 0.03, 3.9], [1.6, 0.03, 2.9], [0.6, 0.03, 2.8], [0.5, 0.04, 1.8], [0.9, 0.05, 0.2], [1.75, 0.05, -1.2], [1.72, 0.4, -1.9]] as V3[]).map(v => new Vector3(...v))
   p.add(new TubeGeometry(new CatmullRomCurve3(cord), 110, 0.028, 6), C.cord, [0, 0, 0]).box(0.1, 0.22, 0.16, C.trim, [HOUSE.x - 3.54, 0.5, 5.2])
@@ -75,26 +75,10 @@ function bits(): Parts {
   return p
 }
 
-function bike(): Group {
-  const p = new Parts()
-  for (const x of [-0.52, 0.52]) p.add(new TorusGeometry(0.33, 0.035, 7, 20), C.black, [x, 0.36, 0]).cyl(0.04, 0.04, 0.1, C.metal, [x, 0.36, 0], [H, 0, 0], 8)
-  for (const [x, y, l, a] of [[-0.27, 0.17, 0.62, -0.98], [0.05, 0.22, 0.6, 0.6], [-0.08, 0.42, 0.75, 1.55], [0.42, 0.25, 0.56, 0.36], [-0.2, 0.25, 0.5, 0.25]] as const) {
-    p.cyl(0.026, 0.026, l, C.red, [x, y + 0.36, 0], [0, 0, a], 8)
-  }
-  p.box(0.27, 0.07, 0.14, C.black, [-0.27, 0.88, 0]).box(0.05, 0.05, 0.52, C.metal, [0.32, 0.92, 0]).cyl(0.07, 0.07, 0.03, C.yellow, [-0.05, 0.35, 0], [H, 0, 0], 10)
-  p.box(0.3, 0.2, 0.34, C.wood2, [0.62, 0.86, 0])
-  const g = new Group()
-  g.add(p.build())
-  g.position.set(-3.02, 0, 0.1)
-  g.rotation.set(0, H - 0.05, -0.0)
-  g.children[0]!.rotation.x = 0.2
-  return g
-}
-
 /** Everything outdoors that never changes. */
 export function buildSurroundings(): Group {
   const g = new Group()
-  g.add(ground().build(), fences().build(), bits().build(), bike())
+  g.add(ground().build(), fences().build(), bits().build())
   const house = (wall: string, roof: string, x: number, z: number, turn = 0) => {
     const h = buildHouse(wall, roof)
     h.position.set(x, 0, z)

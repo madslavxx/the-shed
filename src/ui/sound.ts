@@ -53,6 +53,7 @@ function createSound() {
     },
     setVolume(v: number) { volume = v; if (out) out.gain.value = v },
     click() { tone(720, 0.04, { to: 420, shape: 'square', loud: 0.06 }) },
+    bell() { for (const at of [0, 0.16]) { tone(2350, 0.5, { at, loud: 0.16, shape: 'triangle' }); tone(3520, 0.35, { at, loud: 0.08 }) } },
     shutter() { rattle(0.05, 3200, 0, 0.7); rattle(0.07, 1800, 0.09, 0.6) },
     ding() { tone(1320, 0.5, { loud: 0.22 }); tone(1760, 0.7, { at: 0.09, loud: 0.18 }) },
     kaching() {

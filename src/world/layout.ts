@@ -42,8 +42,7 @@ export const WALLS: Box2[] = [
   { minX: -5.75, maxX: -5.25, minZ: -3.6, maxZ: -3.1 },   // tree
   { minX: 3.2, maxX: 3.7, minZ: -4.4, maxZ: -3.9 },       // tree
   { minX: 3.4, maxX: 5, minZ: 1.9, maxZ: 2.9 },           // cardboard boxes
-  { minX: -4.1, maxX: -3.3, minZ: 1, maxZ: 1.8 },         // bin
-  { minX: -3.3, maxX: -w, minZ: -0.6, maxZ: 0.8 },        // bike
+  { minX: -5.1, maxX: -4.3, minZ: 1, maxZ: 1.8 },         // bin
   { minX: 2.6, maxX: 3.5, minZ: 12.3, maxZ: 12.9 },       // kerb bins
   { minX: -11.2, maxX: -6.8, minZ: 17.8, maxZ: 19.8 },    // parked car
 ]
