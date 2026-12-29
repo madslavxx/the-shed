@@ -10,7 +10,8 @@
 .jj em { font-style: normal; } .jj .tab em { margin-left: 6px; padding: 0 6px; border: 2px solid #000; border-radius: 10px; background: var(--red); color: #fff; font-size: 12px; }
 .jj .body { flex: 1; min-height: 0; overflow: auto; }
 .jj .empty { padding: 40px 30px; text-align: center; font-size: 17px; max-width: 460px; margin: 0 auto; }
-.jj .problem { margin: 0; padding: 6px 11px; background: #ffd1d6; border: 2.5px solid #000; }
+.jj .problem, .jj .good { margin: 0; padding: 6px 11px; background: #ffd1d6; border: 2.5px solid #000; } .jj .good { background: #c9f7d2; }
+.jj .mine .note { margin: 3px 0 0; font-size: 15px; }
 .jj .tip { margin: 0; color: #443a52; }
 .jj h2 { font-size: 21px; margin: 0 0 12px; }
 

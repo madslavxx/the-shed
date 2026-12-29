@@ -102,7 +102,7 @@ export function listingsMinute(ctx: Ctx): void {
       if (age === T.FIRST_REPLY) { s.flags.firstReply = true; openThread(ctx, l, item, 'ordinary', true) }
       continue
     }
-    if (age % T.REPLY_CHECK !== 0 || s.now % DAY < 420) continue
+    if (age % T.REPLY_CHECK !== 0 || s.now % DAY < T.REPLIES_FROM) continue
     const perceived = perceivedValue(item, l.tone)
     const mine = s.threads.filter(t => t.listingId === l.id)
     if (l.price > perceived * 2) {

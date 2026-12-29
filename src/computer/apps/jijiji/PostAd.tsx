@@ -30,7 +30,7 @@ export function PostAd({ ctx, deps, go, draft, setDraft }: PageProps & { draft: 
     })
     if (!result.ok) { set({ problem: result.reason }); return }
     setDraft(newDraft())
-    go('mine')
+    go('mine', state.listings.at(-1)!.id)
   }
   return (
     <form class="page post" onSubmit={submit} noValidate>

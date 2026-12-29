@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks'
+import { adNotes, adViews } from '../../../rules/adStatus'
 import { rating } from '../../../rules/listings'
 import { money } from '../../../rules/money'
 import type { Listing } from '../../../rules/types'
@@ -6,7 +7,10 @@ import { type PageProps, Picture, Problem, Stars } from './parts'
 
 const STATUS: Record<Listing['status'], string> = { live: 'Live', agreed: 'Promised to someone', sold: 'Sold', removed: 'Taken down' }
 
-export function MyAds({ ctx, go }: PageProps) {
+const looked = (n: number) => (n === 0 ? 'Nobody has looked yet.' : n === 1 ? '1 person looked.' : `${n} people looked.`)
+
+/** `posted` is the ad that has just gone up, if you came here from posting it. */
+export function MyAds({ ctx, go, posted }: PageProps & { posted: string | undefined }) {
   const [problem, setProblem] = useState('')
   const { state } = ctx.game
   const ads = [...state.listings].reverse()
@@ -14,6 +18,7 @@ export function MyAds({ ctx, go }: PageProps) {
     <div class="page">
       <h2>My ads</h2>
       {problem && <Problem>{problem}</Problem>}
+      {ads.some(l => l.id === posted && l.status === 'live') && <p class="good" role="status">Your ad is up. Strangers can see it now.</p>}
       {!ads.length && <p class="empty">You are not selling anything. <button class="link" onClick={() => go('post')}>Post your first ad</button></p>}
       <ul class="mine">
         {ads.map(l => {
@@ -21,7 +26,8 @@ export function MyAds({ ctx, go }: PageProps) {
           return (
             <li key={l.id} class={l.status}>
               <Picture image={l.photo} title={l.title} icon={l.status === 'sold' ? '💸' : undefined} />
-              <div><strong>{money(l.price)}</strong> {l.title}<br /><small>{STATUS[l.status]}. {replies === 1 ? '1 reply' : `${replies} replies`}.</small></div>
+              <div><strong>{money(l.price)}</strong> {l.title}<br /><small>{STATUS[l.status]}. {replies === 1 ? '1 reply' : `${replies} replies`}.{l.status === 'live' && ` ${looked(adViews(state, l))}`}</small>
+                {adNotes(state, l).map(n => <p class="note" key={n}>{n}</p>)}</div>
               {l.status === 'live' && <button onClick={() => { const r = ctx.game.dispatch({ type: 'removeListing', listingId: l.id }); setProblem(r.ok ? '' : r.reason) }}>Take down</button>}
             </li>
           )

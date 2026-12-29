@@ -31,7 +31,7 @@ function App({ ctx, deps, view, id, go }: { ctx: AppContext; deps: JijijiDeps; v
         {view === 'browse' && <Browse {...page} search={search} />}
         {view === 'post' && <PostAd {...page} draft={draft} setDraft={setDraft} />}
         {view === 'messages' && <Messages {...page} id={id} />}
-        {view === 'mine' && <MyAds {...page} />}
+        {view === 'mine' && <MyAds {...page} posted={id} />}
       </div>
     </div>
   )

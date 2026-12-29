@@ -11,13 +11,14 @@ it('always names the next step to a first sale, then the apartment', () => {
   expect(objective(s)).toBe('Get the free chair from the curb')
   chair.where = shed; expect(objective(s)).toBe('Take a photo of it (F)')
   g.dispatch({ type: 'flag', name: 'firstPhoto' }); expect(objective(s)).toBe('List it on jijiji')
-  g.dispatch(post(chair.id, 2000)); expect(objective(s)).toBe('Wait for a reply')
+  g.dispatch(post(chair.id, 2000)); expect(objective(s)).toBe('Your ad is up. Check the curb while you wait')
   const t: Thread = { id: 't', listingId: s.listings[0]!.id, offer: 1500, agreed: null, slots: [], state: 'open', unread: true, pending: null, messages: [], buyer: { id: 'b', name: 'G', kind: 'ordinary', max: 2000, patience: 2, look: 1 } }
   s.threads.push(t); expect(objective(s)).toBe('Agree a price')
   t.state = 'scheduling'; expect(objective(s)).toBe('Agree a price')
   t.state = 'booked'; s.meetups.push({ id: 'm', threadId: 't', at: 900, price: 1500, finalOffer: null, state: 'booked', warned: false, line: '' })
   expect(objective(s)).toBe('Meet your buyer')
-  s.meetups[0]!.state = 'missed'; t.state = 'dead'; expect(objective(s)).toBe('Wait for a reply')
+  s.meetups[0]!.state = 'missed'; t.state = 'dead'; expect(objective(s)).toBe('Your ad is up. Check the curb while you wait')
+  s.items = s.items.filter(i => i.where.at !== 'curb'); expect(objective(s)).toBe('Your ad is up. Wait for a reply')
   s.flags.firstSale = true; expect(objective(s)).toBe('Save $3,000 for an apartment')
 })
 it('does not send you back to the curb for a chair that has gone', () => {

@@ -6,7 +6,9 @@ export function objective(s: Readonly<GameState>): string {
   if (s.flags.firstSale) return 'Save $3,000 for an apartment'
   if (s.meetups.some(m => m.state === 'booked' || m.state === 'waiting' || m.state === 'talking')) return 'Meet your buyer'
   if (s.threads.some(t => t.state === 'open' || t.state === 'scheduling')) return 'Agree a price'
-  if (s.listings.some(l => l.status === 'live' || l.status === 'agreed')) return 'Wait for a reply'
+  if (s.listings.some(l => l.status === 'live' || l.status === 'agreed')) {
+    return s.items.some(i => i.where.at === 'curb') ? 'Your ad is up. Check the curb while you wait' : 'Your ad is up. Wait for a reply'
+  }
   if (s.items.every(i => i.where.at === 'curb')) {
     return s.items.some(i => i.typeId === 'chair3') ? 'Get the free chair from the curb' : 'Find something to sell at the curb'
   }

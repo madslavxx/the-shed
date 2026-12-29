@@ -37,6 +37,23 @@ it('posts an ad with the photo, tone, title and price', async () => {
   expect(sent).toHaveBeenCalledWith({ type: 'postListing', itemId: things[0]!.id, tone: 'hyped', title: 'Majestic goose', price: 3999, photo: PHOTO.image, photoScore: 0.8 })
   expect(text()).toContain('Majestic goose')
 })
+it('says the ad is up, then shows people looking at it while you wait', async () => {
+  const { game, s } = start({ view: 'post' })
+  await type('price', '10'); await click('Post ad')
+  expect(text()).toContain('Your ad is up. Strangers can see it now.')
+  expect(text()).toContain('Nobody has looked yet.')
+  s.now += 30; game.dispatch({ type: 'flag', name: 'x' }); await flush()
+  expect(text()).toMatch(/\d+ people looked\./)
+  expect(text()).toContain('Nobody has written yet. That is normal.')
+  await click('Messages'); await click('My ads')
+  expect(text()).not.toContain('Your ad is up.')
+})
+it('tells you when it is the ad and not the wait', async () => {
+  const { game, things } = start({ view: 'mine' })
+  game.dispatch(post(things[0]!.id, 999_900, { photo: null, photoScore: 0 })); await flush()
+  expect(text()).toContain('People open it, see the price and leave.')
+  expect(text()).toContain('No photo. People assume the worst.')
+})
 it.each(['', 'forty', '0', '-3', '12.345', '1e9'])('refuses the price %j and does not post', async price => {
   const { s } = start({ view: 'post' })
   await type('price', price); await click('Post ad')
