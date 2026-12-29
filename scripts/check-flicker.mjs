@@ -9,11 +9,24 @@ const b = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--i
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } })
 p.on('pageerror', e => console.log('ERROR', e.message)); p.on('console', m => { if (m.type() === 'error') console.log('ERROR', m.text()) })
 await p.goto('http://127.0.0.1:5199/'); await p.getByRole('button', { name: 'Play', exact: true }).click(); await p.waitForTimeout(800)
-await p.evaluate(() => { __shed.game.state.now = 720 })
+await p.evaluate(() => {
+  const g = __shed.game, s = g.state
+  s.now = 720
+  // Four boxes outside and four open cartons inside.
+  const d = (id, productId, count) => ({ id, productId, count, paid: 2000, orderedAt: 100, arrivesAt: 500, state: 'outside' })
+  s.deliveries.push(d('d1', 'fan', 10), d('d2', 'frog', 5), d('d3', 'earbuds', 10), d('d4', 'phoneCase', 10))
+  ;[[-1.2, 0.6], [-0.4, 0.6], [-1.2, 1.4], [-0.4, 1.4]].forEach(([x, z], i) => console.log(JSON.stringify(g.dispatch({ type: 'openBox', deliveryId: `d${i + 1}`, x, z, yaw: 0 }))))
+  s.deliveries.push(d('e1', 'fan', 10), d('e2', 'frog', 5), d('e3', 'drone', 5), d('e4', 'chopper', 1))
+  g.load(s)
+})
+await p.waitForTimeout(400)
+const boxAt = await p.evaluate(() => (__shed.look('box:e1') ? 'found' : 'no box in sight'))
+if (boxAt !== 'found') console.log(boxAt)
 const E = -Math.PI / 2
 const views = {
   post: [165, 17.5, Math.PI - 0.5, 0.12], postNear: [160, 20.5, Math.PI + 0.3, 0.1], tower: [141, 47, 2.45, 0.9], towerFar: [44, 14, -2.06, 0.25], thrift: [94, 16, Math.PI + 0.4, 0.1], pawn: [143, 16, 0.4, 0.1], thriftIn: [98, 23.6, Math.PI, 0], postIn: [160, 23.8, Math.PI, 0],
   gas: [112, 16, -0.3, 0.1], lot: [186, 17, 0, 0], apartment: [214, 14, Math.PI + 0.3, 0.2], main: [86, 17, E, 0.05], back: [170, 17, -E, 0.05], houses: [30, 16, E, 0], driveway: [46, 14, 0, 0], yard: [-6, -4, Math.PI + 0.6, 0], shed: [0.4, 1.6, 0.2, 0], home: [0, 9, 0, 0],
+  boxes: [3.5, 6, 0.4, -0.3], cartons: [0.6, -0.6, 2.42, -0.6],
 }
 let sum = [0, 0]
 const only = process.argv[3]?.split(",")

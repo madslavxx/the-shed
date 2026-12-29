@@ -69,7 +69,7 @@ The plan asked for 10 to 14 days. Getting there needed prices three times what t
 
 ## The online half
 
-The table under "Where it ended up" was measured again with this version. The small differences come from the new rules using the same dice.
+The table under "Where it ended up" was measured again with this version. It moved a little.
 
 | Player | Reached $3,000 | On day (range) | Real minutes | Worth after day 3 | Day 6 | Day 9 | Day 12 | From the store | Ever owed money |
 |---|---|---|---|---|---|---|---|---|---|
