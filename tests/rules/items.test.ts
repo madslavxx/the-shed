@@ -111,8 +111,8 @@ describe('item types', () => {
   })
 
   it('gives every type an honest, hyped and lying description and a flaw', () => {
-    expect(ITEM_TYPES).toHaveLength(31)
-    expect(new Set(ITEM_TYPES.map(t => t.id)).size).toBe(31)
+    expect(ITEM_TYPES).toHaveLength(51)
+    expect(new Set(ITEM_TYPES.map(t => t.id)).size).toBe(51)
     for (const t of ITEM_TYPES) {
       expect(Object.values(t.blurbs).every(b => b.length > 20)).toBe(true)
       expect(t.flaw.length).toBeGreaterThan(10)

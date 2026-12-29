@@ -22,6 +22,17 @@ export const T = {
   CURB_KEEP: 2 * 1440,
   CURB_CONDITIONS: { junk: 0.3, worn: 0.4, good: 0.3 },
 
+  /** AliExcess: the share of what a thing is worth that each one costs, by pack size, and for a store. */
+  PACK_SHARE: { 1: 0.8, 5: 0.5, 10: 0.42, 25: 0.35 },
+  DROP_COST: 0.42,
+  DOORSTEP_BOXES: 4,
+  QUICK_AT: 540,
+  /** Selling many of the same thing in town: the effect of each one, the lowest it goes, and for how long. */
+  FLOOD_EACH: 0.93,
+  FLOOD_LOWEST: 0.5,
+  FLOOD_DAYS: 4,
+  FLOOD_NOTICED: 0.8,
+
   MAX_PRICE: 99_999_999,
   REPLY_CHECK: 10,
   REPLY_RATE: 0.3,

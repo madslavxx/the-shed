@@ -2,11 +2,11 @@ import { OUT_OF_TOWN } from '../content/buyers'
 import { itemType, nameOf } from '../content/itemTypes'
 import { MEET } from '../content/meetupLines'
 import { T } from '../content/tuning'
-import { withYou } from './bike'
 import { DAY, whenLabel } from './clock'
 import { charge, spend, takeIn, tooDear } from './debt'
 import { sorryItIsSold } from './haggle'
-import { closeListing, fill, perceivedValue } from './listings'
+import { fill, perceivedValue } from './listings'
+import { haveReady, soldAd } from './market'
 import { money } from './money'
 import { remember } from './people'
 import { isOpen } from './shops'
@@ -55,13 +55,15 @@ export function ship(ctx: Ctx, a: Extract<Action, { type: 'ship' }>): Result {
   const o = s.orders.find(x => x.id === a.orderId)
   if (!o || o.state !== 'ordered') return no('There is nothing to post.')
   if (!isOpen(s.now)) return no('Closed. Open 9 to 8, like a normal place.')
-  if (!withYou(s, o.itemId, 'post')) return no('Go and get it first.')
-  if (!spend(s, o.postage)) return tooDear(s, o.postage)
+  if (o.postage > s.cash) return tooDear(s, o.postage)
+  if (!haveReady(s, o.itemId, 'post')) return no('Go and get it first.')
+  spend(s, o.postage)
   o.state = 'sent'
   o.payAt = s.now + T.PAY_AFTER
-  s.items = s.items.filter(i => i.id !== o.itemId)
+  const item = s.items.find(i => i.id === o.itemId)
+  s.items = s.items.filter(i => i !== item)
   const l = s.listings.find(x => x.id === o.listingId)
-  if (l) closeListing(l, 'sold')
+  if (l && item) soldAd(ctx, l, item, 'post')
   emit({ type: 'itemMoved', itemId: o.itemId })
   return OK
 }

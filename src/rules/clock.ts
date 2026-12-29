@@ -1,3 +1,5 @@
+import { T } from '../content/tuning'
+
 export const DAY = 1440
 const NAMES = ['Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'Monday', 'Tuesday'] as const
 
@@ -17,6 +19,9 @@ export function whenLabel(now: number, at: number): string {
   const { label, weekday } = clockOf(at)
   return days <= 0 ? label : days === 1 ? `tomorrow at ${label}` : `${weekday} at ${label}`
 }
+
+/** Which waking day this is. After midnight it is still last night until 6 AM. */
+export const waking = (now: number) => Math.floor((now - T.MORNING_CHORES) / DAY)
 
 /** Rent falls due on Fridays at 6 PM. Day 3 is the first Friday. */
 export const RENT_FIRST = 2 * DAY + 18 * 60

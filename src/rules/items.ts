@@ -13,7 +13,7 @@ export function trueValue(item: Pick<Item, 'typeId' | 'condition'>): Cents {
 export function shedSpace(s: Readonly<GameState>): { used: number; max: number } {
   let used = 0
   for (const i of s.items) {
-    if (i.where.at === 'placed' && i.where.zone === 'shed') used += T.SPACE[itemType(i.typeId).size]
+    if (i.where.at === 'crate' || (i.where.at === 'placed' && i.where.zone === 'shed')) used += T.SPACE[itemType(i.typeId).size]
   }
   return { used, max: T.SHED_SPACE }
 }

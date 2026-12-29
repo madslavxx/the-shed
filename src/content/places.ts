@@ -42,4 +42,7 @@ export const FRONT_DOOR: P2 = { x: 7.7, z: 10.25 }
 /** Where a trader leaves your new thing if you have nowhere to put it. */
 export const DROP = { x: -1.8, z: 4.4 }
 
+/** Where boxes are left: two stacks of two, to the right of the shed door. */
+export const DOORSTEP = [{ x: 1.4, y: 0, z: 2.62 }, { x: 2.1, y: 0, z: 2.62 }, { x: 1.4, y: 0.42, z: 2.62 }, { x: 2.1, y: 0.42, z: 2.62 }]
+
 export const near = (a: P2, b: P2, within: number) => Math.hypot(a.x - b.x, a.z - b.z) <= within

@@ -71,7 +71,7 @@ it('nags harder every day you owe, and stops once you have paid', () => {
 const busy = () => {
   const s = bare(); s.now = 1440 + 720; s.owed = 1500; s.owedSince = 720
   const item = give(s, 'lamp', shed)
-  s.listings.push({ id: 'l', itemId: item.id, photo: null, photoScore: 0, tone: 'honest', title: 'L', price: 2000, postedAt: 0, status: 'agreed', ships: false })
+  s.listings.push({ id: 'l', itemId: item.id, photo: null, photoScore: 0, tone: 'honest', title: 'L', price: 2000, postedAt: 0, status: 'agreed', ships: false, again: false })
   for (const n of ['1', '2']) s.threads.push({ id: `t${n}`, listingId: 'l', offer: 1500, agreed: 1500, slots: [], state: 'booked', unread: false, pending: null, trade: null, messages: [], buyer: { id: `b${n}`, name: `G${n}`, kind: 'ordinary', max: 2000, patience: 2, look: 1 } })
   const m = { price: 1500, finalOffer: null, warned: false, line: '', comes: true, extra: 0, heard: 0 }
   s.meetups.push({ ...m, id: 'm1', threadId: 't1', at: s.now - 5, state: 'waiting', place: 'shed' }, { ...m, id: 'm2', threadId: 't2', at: s.now + 120, state: 'booked', place: 'gas' })

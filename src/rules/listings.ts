@@ -5,6 +5,7 @@ import { DAY } from './clock'
 import { makeBuyer, openingOffer } from './haggle'
 import { greeting, pickPerson } from './people'
 import { trueValue } from './items'
+import { localDemand } from './market'
 import { money } from './money'
 import {
   type Action, type Cents, type Condition, type Ctx, type GameState, type Item, type Listing, no, OK, type Result, type Thread, type Tone,
@@ -25,6 +26,9 @@ export function perceivedValue(item: Item, tone: Tone): Cents {
   if (tone === 'lying') return Math.round(itemType(item.typeId).value * T.CONDITION_FACTOR.likeNew)
   return Math.round(trueValue(item) * (tone === 'hyped' ? 1.1 : 1))
 }
+
+/** The same, to somebody in town, who may have seen a few of them already. */
+export const localValue = (s: Readonly<GameState>, item: Item, tone: Tone): Cents => Math.round(perceivedValue(item, tone) * localDemand(s, item.typeId))
 
 export function rating(s: Readonly<GameState>): number | null {
   const recent = s.reviews.slice(-20)
@@ -47,7 +51,7 @@ export function postListing({ s, id }: Ctx, a: Extract<Action, { type: 'postList
   if (a.ships && itemType(item.typeId).size === 'bulky') return no('That is too big to post.')
   s.listings.push({
     id: id('l'), itemId: item.id, photo: a.photo, photoScore: a.photo ? Math.max(0, Math.min(1, a.photoScore)) : 0,
-    tone: a.tone, title: a.title.trim().slice(0, 60) || itemType(item.typeId).name, price: a.price, postedAt: s.now, status: 'live', ships: a.ships ?? false,
+    tone: a.tone, title: a.title.trim().slice(0, 60) || itemType(item.typeId).name, price: a.price, postedAt: s.now, status: 'live', ships: a.ships ?? false, again: a.again ?? false,
   })
   return OK
 }
@@ -79,7 +83,7 @@ const CONDITIONS = Object.keys(T.CONDITION_FACTOR) as Condition[]
 /** What a trader has in the car: worth a fifth to two and a half times yours, more often the poor end, and sometimes a ham. */
 function tradeFor({ rng }: Ctx, mine: Item): Thread['trade'] {
   const worth = trueValue(mine)
-  const fits = ITEM_TYPES.filter(t => t.id !== mine.typeId).flatMap(t => CONDITIONS.map(condition => {
+  const fits = ITEM_TYPES.filter(t => t.id !== mine.typeId && !t.found.includes('bulk')).flatMap(t => CONDITIONS.map(condition => {
     const thing = { typeId: t.id, condition }
     return { thing, share: trueValue(thing) / worth }
   })).filter(x => x.share >= 0.2 && x.share <= 2.5)
@@ -92,7 +96,7 @@ function tradeFor({ rng }: Ctx, mine: Item): Thread['trade'] {
 
 function openThread(ctx: Ctx, l: Listing, item: Item, first: boolean): void {
   const { s, rng, id, emit } = ctx
-  const buyer = makeBuyer(ctx, pickPerson(ctx, first), perceivedValue(item, l.tone))
+  const buyer = makeBuyer(ctx, pickPerson(ctx, first), localValue(s, item, l.tone))
   if (first) buyer.max = Math.max(500, buyer.max)
   const trade = buyer.kind === 'trader' ? tradeFor(ctx, item) : null
   const offer = trade ? 0 : openingOffer(ctx, buyer, l, rating(s) ?? 3)
@@ -113,7 +117,7 @@ function openThread(ctx: Ctx, l: Listing, item: Item, first: boolean): void {
 function mock(ctx: Ctx, l: Listing, item: Item): void {
   const { s, rng, id, emit } = ctx
   const t: Thread = {
-    id: id('t'), listingId: l.id, buyer: makeBuyer(ctx, pickPerson(ctx, true), perceivedValue(item, l.tone)),
+    id: id('t'), listingId: l.id, buyer: makeBuyer(ctx, pickPerson(ctx, true), localValue(s, item, l.tone)),
     messages: [{ from: 'them', text: rng.pick(LINES.mock), at: s.now }], offer: 0, agreed: null, slots: [],
     state: 'dead', unread: true, pending: null, trade: null,
   }
@@ -134,7 +138,7 @@ export function listingsMinute(ctx: Ctx): void {
       continue
     }
     if (age % T.REPLY_CHECK !== 0 || s.now % DAY < T.REPLIES_FROM) continue
-    const perceived = perceivedValue(item, l.tone)
+    const perceived = localValue(s, item, l.tone)
     const mine = s.threads.filter(t => t.listingId === l.id)
     if (l.price > perceived * 2) {
       if (!mine.length && rng.chance(0.03)) mock(ctx, l, item)

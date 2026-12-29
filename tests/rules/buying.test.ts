@@ -13,7 +13,7 @@ const last = (s: GameState) => s.purchases.at(-1)!
 describe('other people\'s ads', () => {
   it('has three for every kind of thing, the same all day, at 70 to 140% of value for the condition claimed', () => {
     const { s } = start(); const ads = sellerAds(s)
-    expect(ads).toHaveLength(90); expect(new Set(ads.map(a => a.key)).size).toBe(90); expect(ads.some(a => a.typeId === 'ham')).toBe(false)
+    expect(ads).toHaveLength(150); expect(new Set(ads.map(a => a.key)).size).toBe(150); expect(ads.some(a => a.typeId === 'ham')).toBe(false)
     for (const a of ads) { const share = a.price / (itemType(a.typeId).value * T.CONDITION_FACTOR[a.claims]); expect(share).toBeGreaterThan(0.65); expect(share).toBeLessThan(1.45); expect(a).not.toHaveProperty('condition') }
     s.now += 500; expect(sellerAds(s)).toEqual(ads); s.now += 1440; expect(sellerAds(s)).not.toEqual(ads)
     expect(typesToday(s).size).toBe(12)

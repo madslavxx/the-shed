@@ -268,6 +268,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
 
   // ---- The camera
   const photos = createPhotos(comic, scene)
+  const kindOf = (i: Item) => `${i.typeId}/${i.condition}`
   let subject: string | null = null
   let shot: { image: string; comment: string; n: number } | null = null
   let shotGone: ReturnType<typeof setTimeout> | undefined
@@ -297,7 +298,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     const item = game.state.items.find(i => i.id === id)
     const model = item && yard.model(item.id)
     if (!item || !model || item.where.at !== 'placed') return
-    const taken = photos.shoot(camera, { id: item.id, model }, lightAt(clockOf(game.state.now).minuteOfDay, item.where.zone === 'shed'))
+    const taken = photos.shoot(camera, { id: item.id, model, kind: kindOf(item) }, lightAt(clockOf(game.state.now).minuteOfDay, item.where.zone === 'shed'))
     if (taken.score > 0) game.dispatch({ type: 'flag', name: 'firstPhoto' })
     sound.shutter()
     shot = { image: taken.image, comment: taken.comment, n: (shot?.n ?? 0) + 1 }
@@ -322,7 +323,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   const screen = createComputerScreen(ui)
   const glass = Object.assign(document.createElement('div'), { className: 'glass-root' })
   const desktop = createDesktop(glass, createApps({
-    lastPhoto: photos.lastPhoto, pictureOf: createItemPictures(comic), settings, saving: () => storage.works,
+    lastPhoto: id => { const i = game.state.items.find(x => x.id === id); return photos.lastPhoto(id, i && kindOf(i)) }, pictureOf: createItemPictures(comic), settings, saving: () => storage.works,
     newGame: () => { void startOver() },
     loaded: s => { game.load(s); save(); void standUp().then(resume) },
   }), game, {

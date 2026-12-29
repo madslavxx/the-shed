@@ -8,7 +8,9 @@ import type { Game } from '../rules/game'
 import { isPromised, roomFor } from '../rules/items'
 import { money } from '../rules/money'
 import { gossip } from '../rules/people'
+import { isBulk } from '../rules/market'
 import { pawnOffer } from '../rules/shops'
+import { NOT_THAT } from '../content/townLines'
 import type { Action, Condition } from '../rules/types'
 
 /** One thing said, and what you can answer. An answer returns what they say next, or null when that is all. */
@@ -35,6 +37,7 @@ export function townTalk(game: Game, who: Who, showing?: string, turn = 0, id?: 
     const item = s.items.find(i => i.id === showing)
     if (!item) return { line: `${chat(game, who, turn)} If you want a price, hold it out.`, options: [more, bye] }
     if (isPromised(s, item.id)) return last('You promised that to somebody. I can tell by the way you are holding it.')
+    if (isBulk(item.typeId)) return last(NOT_THAT[(Number(item.id.replace(/\D/g, '')) + Math.floor(s.now / 60)) % NOT_THAT.length]!)
     const offer = pawnOffer(s, item.id) ?? 0
     if (offer <= 0) return last(`For the ${nice(item.typeId)}? I would have to charge you.`)
     return {

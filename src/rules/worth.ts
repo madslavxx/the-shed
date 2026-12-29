@@ -5,7 +5,7 @@ import type { Cents, GameState } from './types'
 
 /** `coming` is money on its way for parcels. Stock counts at what you paid. Its real value is never shown anywhere. */
 export function netWorth(s: Readonly<GameState>): { cash: Cents; stock: Cents; coming: Cents; owed: Cents; total: Cents } {
-  const stock = s.items.reduce((sum, i) => (i.where.at === 'curb' ? sum : sum + i.paid), 0)
+  const stock = s.items.reduce((sum, i) => (i.where.at === 'curb' ? sum : sum + i.paid), 0) + s.deliveries.reduce((sum, d) => sum + d.paid, 0)
   const coming = s.orders.reduce((sum, o) => (o.state === 'sent' ? sum + o.price : sum), 0)
   return { cash: s.cash, stock, coming, owed: s.owed, total: s.cash + stock + coming - s.owed }
 }

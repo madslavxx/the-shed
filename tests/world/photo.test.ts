@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Scene } from 'three'
 import { describe, expect, it } from 'vitest'
-import { measureShot, photoComment, photoScore } from '../../src/world/photo'
+import { createPhotos, measureShot, photoComment, photoScore } from '../../src/world/photo'
 import { Parts } from '../../src/world/toon'
 
 const good = { offCentre: 0, fill: 0.35, hidden: 0, light: 1 }
@@ -41,4 +41,14 @@ describe('measuring a shot', () => {
     const wall = new Parts().box(4, 4, 0.1, '#ffffff', [0, 0, -1.5]).build(); scene.add(wall); scene.updateMatrixWorld()
     expect(measureShot(scene, camera, item).hidden).toBe(1)
   })
+})
+
+it('uses the newest photo of one for its twin, and its own if it has one', () => {
+  const scene = new Scene(); const from = new PerspectiveCamera(50, 4 / 3, 0.1, 100); let n = 0
+  const box = new Parts().box(1, 1, 1, '#ffffff', [0, 0, 0]).build(); box.position.set(0, 0, -3); scene.add(box); scene.updateMatrixWorld()
+  const photos = createPhotos({ capture: () => `pic${++n}` }, scene)
+  photos.shoot(from, { id: 'a', model: box, kind: 'fan/good' }, 1)
+  expect(photos.lastPhoto('b', 'fan/good')!.image).toBe('pic1'); expect(photos.lastPhoto('b', 'fan/worn')).toBeNull(); expect(photos.lastPhoto('b')).toBeNull()
+  photos.shoot(from, { id: 'b', model: box, kind: 'fan/good' }, 1); expect(photos.lastPhoto('a', 'fan/good')!.image).toBe('pic1')
+  photos.forget('a'); expect(photos.lastPhoto('a', 'fan/good')!.image).toBe('pic2')
 })

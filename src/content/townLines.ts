@@ -112,3 +112,11 @@ export const TOWN = {
     ],
   } satisfies ByDeed,
 } as const
+
+/** The pawn shop, shown something from AliExcess. */
+export const NOT_THAT = [
+  'I know what that is. I know what it cost. I know how many you have. No.',
+  'My shelf has standards. They are low, and that is under them.',
+  'I took one of those once. It is still here. It hums.',
+  'That smells of the box it came in. I buy things that smell of people.',
+]

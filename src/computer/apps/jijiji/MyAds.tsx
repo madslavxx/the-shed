@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks'
 import { adNotes, adViews } from '../../../rules/adStatus'
-import { rating } from '../../../rules/listings'
+import { alike } from '../../../rules/market'
+import { isActive, rating } from '../../../rules/listings'
 import { money } from '../../../rules/money'
 import type { Listing } from '../../../rules/types'
 import { type PageProps, Picture, Problem, Stars } from './parts'
@@ -23,10 +24,12 @@ export function MyAds({ ctx, go, posted }: PageProps & { posted: string | undefi
       <ul class="mine">
         {ads.map(l => {
           const replies = state.threads.filter(t => t.listingId === l.id).length
+          const item = state.items.find(i => i.id === l.itemId)
+          const more = l.again && isActive(l) && item ? state.items.filter(i => i !== item && i.where.at !== 'curb' && alike(i, item) && !state.listings.some(x => x.itemId === i.id && isActive(x))).length : 0
           return (
             <li key={l.id} class={l.status}>
               <Picture image={l.photo} title={l.title} icon={l.status === 'sold' ? '💸' : undefined} />
-              <div><strong>{money(l.price)}</strong> {l.title}<br /><small>{STATUS[l.status]}. {replies === 1 ? '1 reply' : `${replies} replies`}.{l.status === 'live' && ` ${looked(adViews(state, l))}`}</small>
+              <div><strong>{money(l.price)}</strong> {l.title}<br /><small>{STATUS[l.status]}. {replies === 1 ? '1 reply' : `${replies} replies`}.{l.status === 'live' && ` ${looked(adViews(state, l))}`}{more > 0 && ` ${more} more to go after this one.`}</small>
                 {adNotes(state, l).map(n => <p class="note" key={n}>{n}</p>)}</div>
               {l.status === 'live' && <button onClick={() => { const r = ctx.game.dispatch({ type: 'removeListing', listingId: l.id }); setProblem(r.ok ? '' : r.reason) }}>Take down</button>}
             </li>

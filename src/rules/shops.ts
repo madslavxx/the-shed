@@ -4,6 +4,7 @@ import { DAY } from './clock'
 import { spend, takeIn, tooDear } from './debt'
 import { isPromised, roomFor, trueValue } from './items'
 import { dropAds } from './listings'
+import { isBulk } from './market'
 import { wholeDollars } from './money'
 import { Rng } from './rng'
 import { type Action, type Cents, type Condition, type Ctx, type GameState, type Item, no, OK, type Result } from './types'
@@ -46,10 +47,10 @@ export function buyThrift({ s, id, emit }: Ctx, a: Extract<Action, { type: 'buyT
   return OK
 }
 
-/** What the pawn shop would give you. Fixed for the day, so asking again changes nothing. */
+/** What the pawn shop would give you. Fixed for the day, so asking again changes nothing. Null if he will not touch it. */
 export function pawnOffer(s: Readonly<GameState>, itemId: string): Cents | null {
   const item = s.items.find(i => i.id === itemId)
-  if (!item) return null
+  if (!item || isBulk(item.typeId)) return null
   const mix = [...item.id].reduce((h, c) => (h * 33 + c.charCodeAt(0)) >>> 0, (s.seed + Math.floor(s.now / DAY) * 7919) >>> 0)
   const share = new Rng({ rng: mix }).range(0.25, 0.45)
   const lately = s.pawned.filter(p => p.typeId === item.typeId && s.now - p.at < 7 * DAY).length
@@ -60,6 +61,7 @@ export function pawn(ctx: Ctx, a: Extract<Action, { type: 'pawn' }>): Result {
   const { s, emit } = ctx
   const item = s.items.find(i => i.id === a.itemId)
   const offer = pawnOffer(s, a.itemId)
+  if (item && isBulk(item.typeId)) return no('I know what that is. I know where it is from. No.')
   if (!item || offer === null || (item.where.at !== 'hands' && item.where.at !== 'pockets')) return no('Show it to him first.')
   if (!isOpen(s.now)) return CLOSED
   if (isPromised(s, item.id)) return no('You promised this to somebody.')

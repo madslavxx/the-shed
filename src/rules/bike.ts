@@ -46,5 +46,7 @@ export function withYou(s: Readonly<GameState>, itemId: string, place: PlaceId):
   const where = s.items.find(i => i.id === itemId)?.where
   if (!where || where.at === 'curb') return false
   if (where.at === 'hands' || where.at === 'pockets') return true
-  return near(where.at === 'bike' ? s.bike : where, PLACES[place], T.BIKE_NEAR)
+  const crate = where.at === 'crate' ? s.crates.find(c => c.id === where.crateId) : null
+  const spot = where.at === 'crate' ? crate : where.at === 'bike' ? s.bike : where
+  return !!spot && near(spot, PLACES[place], T.BIKE_NEAR)
 }

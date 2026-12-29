@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest'
 import { ITEM_TYPES } from '../../src/content/itemTypes'
 
-const real = ITEM_TYPES.filter(t => t.id !== 'ham')
-it('has 30 kinds of thing plus the ham, each with its own name, three blurbs and a flaw', () => {
-  expect(real).toHaveLength(30); expect(ITEM_TYPES).toHaveLength(31)
-  expect(new Set(ITEM_TYPES.map(t => t.name)).size).toBe(31)
+const real = ITEM_TYPES.filter(t => t.id !== 'ham' && !t.found.includes('bulk'))
+it('has 30 kinds of thing, the ham and 20 from AliExcess, each with its own name, three blurbs and a flaw', () => {
+  expect(real).toHaveLength(30); expect(ITEM_TYPES).toHaveLength(51)
+  expect(new Set(ITEM_TYPES.map(t => t.name)).size).toBe(51)
   for (const t of ITEM_TYPES) {
     const lines = [t.blurbs.honest, t.blurbs.hyped, t.blurbs.lying, t.flaw]
     expect(new Set(lines).size, t.id).toBe(4)

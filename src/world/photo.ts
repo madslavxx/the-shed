@@ -91,21 +91,23 @@ export interface Photo { image: string; score: number }
 /** Takes pictures and remembers the last one of each thing. */
 export function createPhotos(comic: Pick<ComicRenderer, 'capture'>, scene: Scene) {
   const photos = new Map<string, Photo>()
+  /** The newest of each kind, because nobody photographs ten fans. */
+  const kinds = new Map<string, Photo>()
   // Its own camera, so the player's view never flickers to the picture's shape.
   const lens = new PerspectiveCamera(PHOTO_FOV, 4 / 3, 0.06, 400)
   return {
-    lastPhoto: (itemId: string): Photo | null => photos.get(itemId) ?? null,
+    lastPhoto: (itemId: string, kind = ''): Photo | null => photos.get(itemId) ?? kinds.get(kind) ?? null,
     forget(itemId: string) { photos.delete(itemId) },
-    clear() { photos.clear() },
+    clear() { photos.clear(); kinds.clear() },
     /** A picture without the item in it is shown but not kept. */
-    shoot(from: PerspectiveCamera, item: { id: string; model: Object3D }, light: number): { image: string; comment: string; score: number } {
+    shoot(from: PerspectiveCamera, item: { id: string; model: Object3D; kind?: string }, light: number): { image: string; comment: string; score: number } {
       from.getWorldPosition(lens.position)
       from.getWorldQuaternion(lens.quaternion)
       lens.updateMatrixWorld(true)
       const shot = { ...measureShot(scene, lens, item.model), light }
       const image = comic.capture(scene, lens, 320, 240)
       const score = photoScore(shot)
-      if (score > 0) photos.set(item.id, { image, score })
+      if (score > 0) { photos.set(item.id, { image, score }); if (item.kind) kinds.set(item.kind, { image, score }) }
       return { image, comment: photoComment(shot), score }
     },
   }

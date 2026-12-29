@@ -9,7 +9,7 @@ export interface ItemType {
   /** Which 3D model to build. */
   model: string
   /** Where it turns up. */
-  found: ('curb' | 'thrift')[]
+  found: ('curb' | 'thrift' | 'bulk')[]
   /** The ad text for each way of describing it. */
   blurbs: Record<Tone, string>
   /** What you admit to when you explain the problem face to face. */
@@ -295,6 +295,187 @@ export const ITEM_TYPES: ItemType[] = [
       lying: 'Fresh ham from a farm. The farm is lovely. The ham talks about it.',
     },
     flaw: 'It has been to four meetups. It has seen more of this town than you.',
+  },
+  // What AliExcess really sends. Kept last, so the older things keep turning up where they always did.
+  {
+    id: 'fan', name: 'Pocket fan', category: 'Electronics', value: 1200, size: 'small', model: 'fan', found: ['bulk'],
+    blurbs: {
+      honest: 'Pocket fan. Loud for its size, and also for the size above.',
+      hyped: 'Personal climate system. Feel the breeze of opportunity.',
+      lying: 'Silent pocket fan. That noise in the video is a different fan.',
+    },
+    flaw: 'It is mostly a sound. There is a little wind behind the sound.',
+  },
+  {
+    id: 'phoneCase', name: 'Case, no such phone', category: 'Electronics', value: 800, size: 'small', model: 'phoneCase', found: ['bulk'],
+    blurbs: {
+      honest: 'Phone case. It fits a phone nobody has made yet. The holes are hopeful.',
+      hyped: 'Case for the phone of the future. Be early. Be very early.',
+      lying: 'Fits all phones. If yours does not fit, please check your phone.',
+    },
+    flaw: 'The camera hole is where the screen goes. On any phone. I tried nine.',
+  },
+  {
+    id: 'stickerWatch', name: 'Smart watch, sticker screen', category: 'Electronics', value: 3500, size: 'small', model: 'stickerWatch', found: ['bulk'],
+    blurbs: {
+      honest: 'Smart watch. The screen is a sticker. It is right twice a day, like the good ones.',
+      hyped: 'Always-on display with infinite battery. Truly infinite.',
+      lying: 'Smart watch in full working order. It is just very calm.',
+    },
+    flaw: 'You can peel the time off. There is another time underneath.',
+  },
+  {
+    id: 'earbuds', name: 'Earbuds, both left', category: 'Electronics', value: 3000, size: 'small', model: 'earbuds', found: ['bulk'],
+    blurbs: {
+      honest: 'Wireless earbuds. Both are left ones. Good news if you have two left ears.',
+      hyped: 'Premium audio with a bold left-forward sound stage.',
+      lying: 'Left and right earbuds. One of them is shy about being the right.',
+    },
+    flaw: 'If you turn one upside down it nearly stays in. Do not nod.',
+  },
+  {
+    id: 'postureStrap', name: 'Posture strap', category: 'Clothes', value: 2200, size: 'small', model: 'postureStrap', found: ['bulk'],
+    blurbs: {
+      honest: 'Strap that pulls your shoulders back. You will look proud and slightly stuck.',
+      hyped: 'CEOs stand up straight. This makes you. There is no off switch.',
+      lying: 'Doctor designed. I will not be saying what kind of doctor.',
+    },
+    flaw: 'Getting it on is easy. My cousin is still in his.',
+  },
+  {
+    id: 'sunsetLamp', name: 'Sunset lamp', category: 'Furniture', value: 2600, size: 'small', model: 'sunsetLamp', found: ['bulk'],
+    blurbs: {
+      honest: 'Lamp that makes one orange circle. It is a sunset if you were raised indoors.',
+      hyped: 'Golden hour, every hour. Influencers never see the real sun now.',
+      lying: 'Projects a real sunset, live from the actual sunset.',
+    },
+    flaw: 'It only does the one sunset. By Thursday you know it quite well.',
+  },
+  {
+    id: 'ledStrip', name: 'LED strip, 50 centimetres', category: 'Electronics', value: 1600, size: 'small', model: 'ledStrip', found: ['bulk'],
+    blurbs: {
+      honest: 'LED strip. The site said five metres. It is fifty centimetres of commitment.',
+      hyped: 'Gamer lighting. Adds up to four percent more gamer.',
+      lying: 'Five full metres of light, measured in a relaxed way.',
+    },
+    flaw: 'It does red. The other colours are on the box, enjoying themselves.',
+  },
+  {
+    id: 'massager', name: 'Neck massager, angry', category: 'Electronics', value: 4500, size: 'medium', model: 'massager', found: ['bulk'],
+    blurbs: {
+      honest: 'Neck massager. It is strong and it has a grudge. Set it to low. There is no low.',
+      hyped: 'Deep tissue recovery for winners. Pain is just luxury arriving.',
+      lying: 'Gentle massager, soft as a cloud. Please sign the little form.',
+    },
+    flaw: 'It has two modes, off and personal.',
+  },
+  {
+    id: 'bottleBlender', name: 'Portable blender', category: 'Kitchen', value: 3200, size: 'small', model: 'bottleBlender', found: ['bulk'],
+    blurbs: {
+      honest: 'Portable blender. Handles water well. Softer waters especially.',
+      hyped: 'Blend your breakfast on the move. Meetings will never be the same.',
+      lying: 'Crushes ice, nuts and doubt. I have only tested the doubt.',
+    },
+    flaw: 'A banana stopped it. Not a frozen one. A tired one.',
+  },
+  {
+    id: 'catBed', name: 'Cat bed, shark', category: 'Furniture', value: 2400, size: 'medium', model: 'catBed', found: ['bulk'],
+    blurbs: {
+      honest: 'Cat bed shaped like a shark. The cat goes in the mouth. The cat will have views.',
+      hyped: 'Statement pet furniture. Your cat is a brand and needs a headquarters.',
+      lying: 'Every cat loves this bed. Mine is at work and cannot comment.',
+    },
+    flaw: 'My neighbour’s cat looked at it and moved out.',
+  },
+  {
+    id: 'timeBottle', name: 'Water bottle, disappointed', category: 'Sports', value: 1800, size: 'small', model: 'timeBottle', found: ['bulk'],
+    blurbs: {
+      honest: 'Water bottle with times on it. By noon it says “really?” By four it says “okay then”.',
+      hyped: 'Hydration accountability partner. It believes in you until 9 AM.',
+      lying: 'Friendly and supportive bottle. All of the messages are kind.',
+    },
+    flaw: 'The last line just says “we talked about this”.',
+  },
+  {
+    id: 'projector', name: 'Projector, very dim', category: 'Electronics', value: 6000, size: 'medium', model: 'projector', found: ['bulk'],
+    blurbs: {
+      honest: 'Projector. Shows films on any wall, provided the wall is close and it is midnight.',
+      hyped: 'Home cinema for people who already know what happens.',
+      lying: 'So bright I had to take the photos with it switched off.',
+    },
+    flaw: 'You can see the film best by remembering it.',
+  },
+  {
+    id: 'faceRoller', name: 'Face roller', category: 'Clothes', value: 1400, size: 'small', model: 'faceRoller', found: ['bulk'],
+    blurbs: {
+      honest: 'A cold stone on a stick. You roll it on your face. Then you have a cold face.',
+      hyped: 'Morning routine essential. Your jaw will look like a business plan.',
+      lying: 'Genuine jade from a genuine place where they have jade.',
+    },
+    flaw: 'It squeaks. In a quiet house it sounds like someone small needs help.',
+  },
+  {
+    id: 'frog', name: 'Plush frog, heavy', category: 'Toys', value: 2000, size: 'medium', model: 'frog', found: ['bulk'],
+    blurbs: {
+      honest: 'Plush frog. Much heavier than it looks. It is a comfort and also a doorstop.',
+      hyped: 'Emotional support amphibian. Holds the room and your legs down.',
+      lying: 'Light and fluffy frog, filled with soft things only.',
+    },
+    flaw: 'I do not know what is in him. He settles during the night.',
+  },
+  {
+    id: 'drone', name: 'Drone, goes up', category: 'Toys', value: 5800, size: 'small', model: 'drone', found: ['bulk'],
+    blurbs: {
+      honest: 'Drone. It goes up. I want to be clear about which directions it goes.',
+      hyped: 'Aerial content machine. See your neighbourhood once, from above, for ever.',
+      lying: 'Returns to you every time. This is the fourth one I have owned.',
+    },
+    flaw: 'Do not test it outside. That is how the other one retired.',
+  },
+  {
+    id: 'chopper', name: 'Vegetable chopper', category: 'Kitchen', value: 1900, size: 'small', model: 'chopper', found: ['bulk'],
+    blurbs: {
+      honest: 'Vegetable chopper. The vegetables come out smaller and so does your confidence.',
+      hyped: 'Meal prep like a founder. Seven dinners in nine frightening seconds.',
+      lying: 'Completely safe to use in the dark and near curtains.',
+    },
+    flaw: 'It chops what it wants. I have started asking it nicely.',
+  },
+  {
+    id: 'orangeGlasses', name: 'Glasses, all orange', category: 'Clothes', value: 1500, size: 'small', model: 'orangeGlasses', found: ['bulk'],
+    blurbs: {
+      honest: 'Blue-light glasses. They stop blue. They also stop green, and Tuesday.',
+      hyped: 'Eyewear for people who stare at charts. See the world in profit.',
+      lying: 'You will not notice any difference in colour at all.',
+    },
+    flaw: 'Traffic lights become a matter of opinion.',
+  },
+  {
+    id: 'deskVacuum', name: 'Desk vacuum, blows', category: 'Tools', value: 1700, size: 'small', model: 'deskVacuum', found: ['bulk'],
+    blurbs: {
+      honest: 'Tiny desk vacuum. It blows. The crumbs are still yours, just further away.',
+      hyped: 'Relocates dust at scale. Think of it as logistics.',
+      lying: 'Powerful suction, if you stand behind it.',
+    },
+    flaw: 'It moved a crumb to my bed. I respect the reach.',
+  },
+  {
+    id: 'metalWallet', name: 'Metal wallet, one card', category: 'Clothes', value: 2500, size: 'small', model: 'metalWallet', found: ['bulk'],
+    blurbs: {
+      honest: 'Metal wallet. Holds one card. Getting the card out is a separate purchase.',
+      hyped: 'Blocks thieves, scanners, airport staff and the owner.',
+      lying: 'Fits all your cards and cash if you have the correct amount, one.',
+    },
+    flaw: 'My library card is in there. It lives there now.',
+  },
+  {
+    id: 'ringLight', name: 'Ring light, oval', category: 'Electronics', value: 3800, size: 'medium', model: 'ringLight', found: ['bulk'],
+    blurbs: {
+      honest: 'Ring light. It arrived as an oval. Everyone looks like a surprised egg.',
+      hyped: 'Look successful from the neck up. The rest is up to you.',
+      lying: 'Perfect circle. If it looks oval, tilt your expectations.',
+    },
+    flaw: 'It leans, so in every video you are slowly leaving.',
   },
 ]
 

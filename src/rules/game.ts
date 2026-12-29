@@ -11,16 +11,19 @@ import { firstCurb, pickUp, putDown, refreshCurb } from './items'
 import { listingsMinute, postListing, removeListing } from './listings'
 import { answer, isExpectingSomeone, isTalking, meetupsMinute, sendText, talk } from './meetups'
 import { dueNote } from './objective'
+import { openBox, takeOut, tidyCrates } from './crates'
+import { deliveriesMinute, orderGoods } from './supplier'
 import { Rng } from './rng'
 import { recordWorth } from './worth'
 import { type Action, type Ctx, type GameEvent, type GameState, no, OK, type Result } from './types'
 
 export function newGame(seed: number): GameState {
   const s: GameState = {
-    version: 2, seed, rng: seed >>> 0, nextId: 1, now: T.WAKE, cash: T.START_CASH,
+    version: 3, seed, rng: seed >>> 0, nextId: 1, now: T.WAKE, cash: T.START_CASH,
     items: [], listings: [], threads: [], meetups: [], reviews: [],
     stats: { sold: 0, earned: 0 }, worth: [], flags: {},
     owed: 0, owedSince: null, fridge: [], rentsTaken: 0, bike: { ...BIKE_HOME }, thrift: [], pawned: [], purchases: [], orders: [], deeds: [], texts: [],
+    deliveries: [], crates: [], soldLately: [], store: null, sales: [],
   }
   firstCurb(makeCtx(s, () => {}))
   refreshThrift(makeCtx(s, () => {}))
@@ -61,7 +64,7 @@ export class Game {
 
   dispatch(a: Action): Result {
     const result = this.act(a)
-    if (result.ok) this.ctx.emit({ type: 'changed' })
+    if (result.ok) { tidyCrates(this.ctx.s); this.ctx.emit({ type: 'changed' }) }
     return result
   }
 
@@ -92,6 +95,10 @@ export class Game {
       case 'collect': return collect(this.ctx, a)
       case 'walkAway': return walkAway(this.ctx, a)
       case 'ship': return ship(this.ctx, a)
+      case 'orderGoods': return orderGoods(this.ctx, a)
+      case 'openBox': return openBox(this.ctx, a)
+      case 'takeOut': return takeOut(this.ctx, a)
+      case 'openStore': case 'closeStore': case 'editStore': case 'buyAds': case 'answerComplaint': return no('Not yet.')
       case 'strap': return strap(this.ctx)
       case 'unstrap': return unstrap(this.ctx)
       case 'parkBike': return parkBike(this.ctx, a)
@@ -123,6 +130,7 @@ export class Game {
     meetupsMinute(this.ctx)
     buyingMinute(this.ctx)
     shippingMinute(this.ctx)
+    deliveriesMinute(this.ctx)
     emit({ type: 'minutePassed' })
     if (!this.asleep && s.now % DAY === T.PASS_OUT) this.sleepUntil(T.LATE_WAKE, true)
   }

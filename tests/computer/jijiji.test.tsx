@@ -236,3 +236,19 @@ it('forgets a half-written ad once the thing is gone, instead of putting it on s
   const field = (name: string) => root.querySelector<HTMLInputElement>(`.jj [name="${name}"]`)!.value
   expect(field('item')).toBe(things[1]!.id); expect(field('price')).toBe(''); expect(field('title')).not.toBe('Majestic goose')
 })
+
+it('groups identical things in the ad form and offers to keep selling them', async () => {
+  const { game, s } = start({ view: 'post', items: ['fan', 'fan', 'fan', 'lamp'] })
+  const options = () => [...root.querySelectorAll('.jj select[name="item"] option')].map(o => o.textContent)
+  expect(options()).toEqual(['Pocket fan, good (3)', 'Goose lamp'])
+  const sent = vi.spyOn(game, 'dispatch'); await type('price', '10'); expect(text()).toContain('Keep selling these'); await click('Post ad')
+  expect(sent.mock.calls[0]![0]).toMatchObject({ type: 'postListing', again: true }); expect(text()).toContain('2 more to go after this one.')
+  await click(/^Post an? ad|^Sell|^Post ad/); expect(options()).toEqual(['Pocket fan, good (2)', 'Goose lamp'])
+  root.querySelector<HTMLInputElement>('.jj input[name="again"]')!.click(); await flush(); await type('price', '9'); await click('Post ad')
+  expect(s.listings.at(-1)!.again).toBe(false)
+})
+it('tells two conditions of the same thing apart', () => {
+  const { s } = start({ view: 'post', items: ['fan'] }); give(s, 'fan', shed, 'worn'); root.remove()
+  root = document.body.appendChild(document.createElement('div')); const os = createDesktop(root, [createJijiji({ lastPhoto: () => null, pictureOf: () => '' })], new Game(s)); os.setVisible(true); os.open('jijiji', { view: 'post' })
+  expect([...root.querySelectorAll('.jj select option')].map(o => o.textContent)).toEqual(['Pocket fan, good', 'Pocket fan, worn'])
+})

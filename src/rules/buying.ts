@@ -46,7 +46,8 @@ export function sellerAds(s: Readonly<GameState>): SellerAd[] {
 /** The kinds of thing on the front page today, so it is not a wall of ads. Searching finds the rest. */
 export function typesToday(s: Readonly<GameState>): Set<string> {
   const rng = dayRng(s, 999)
-  const left = SOLD_HERE.map(t => t.id)
+  // Not the AliExcess things. Nobody puts those on the front page twice.
+  const left = SOLD_HERE.filter(t => !t.found.includes('bulk')).map(t => t.id)
   return new Set(Array.from({ length: 12 }, () => left.splice(rng.int(0, left.length - 1), 1)[0]!))
 }
 

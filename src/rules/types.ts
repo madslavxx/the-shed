@@ -9,6 +9,8 @@ export type Where =
   | { at: 'hands' }
   | { at: 'pockets' }
   | { at: 'bike' }
+  /** Still in an open carton on the shed floor. */
+  | { at: 'crate'; crateId: string }
   | { at: 'placed'; zone: 'shed' | 'yard'; x: number; z: number; yaw: number }
 
 export interface Item {
@@ -35,6 +37,8 @@ export interface Listing {
   status: 'live' | 'agreed' | 'sold' | 'removed'
   /** Also offered to people out of town, by post. */
   ships: boolean
+  /** When it sells, the same ad goes up for the next one like it. */
+  again: boolean
 }
 
 export interface Buyer {
@@ -127,13 +131,71 @@ export interface Order {
   state: 'ordered' | 'sent' | 'paid' | 'refunded' | 'cancelled'
 }
 
+/** A box from AliExcess. Gone once it is opened. */
+export interface Delivery {
+  id: string
+  productId: string
+  count: number
+  paid: Cents
+  orderedAt: number
+  arrivesAt: number
+  state: 'coming' | 'outside'
+}
+
+/** An open carton on the shed floor. What is in it says so itself. */
+export interface Crate { id: string; productId: string; x: number; z: number; yaw: number }
+
+/** Your Shoplift-ify store. Kept after it closes, in case you have not learned. */
+export interface Store {
+  open: boolean
+  /** When the next weekly fee is due. */
+  paidUntil: number
+  name: string
+  theme: string
+  headline: string
+  claims: string[]
+  productId: string | null
+  /** 0 until you set one. */
+  price: Cents
+  /** Bought today, or still running. */
+  ads: { at: number; spent: Cents }[]
+  /** Since it first opened, after ads, fees and refunds. */
+  made: Cents
+  days: { day: number; visitors: number; orders: number; ads: Cents; made: Cents }[]
+  reviews: Review[]
+}
+
+/** Something a stranger bought from the store. You never see it. Neither, sometimes, do they. */
+export interface Sale {
+  id: string
+  productId: string
+  customer: string
+  price: Cents
+  cost: Cents
+  at: number
+  state: 'pending' | 'paid'
+  trouble: Trouble | null
+}
+
+export interface Trouble {
+  at: number
+  /** How likely they are to be talked round. Only the words give it away. */
+  mood: 'mild' | 'angry'
+  text: string
+  /** Refunded without you after this. */
+  until: number
+  state: 'coming' | 'open' | 'refunded' | 'discounted' | 'soothed' | 'ignored'
+}
+
+export type PackSize = 1 | 5 | 10 | 25
+
 /** Something you did to somebody. The town talks. */
 export interface Deed { kind: 'sold' | 'lied' | 'missed' | 'listened' | 'refunded'; name: string; typeId: string; at: number }
 
 export interface Review { stars: 1 | 2 | 3 | 4 | 5; text: string; at: number }
 
 export interface GameState {
-  version: 2
+  version: 3
   seed: number
   rng: number
   nextId: number
@@ -159,6 +221,12 @@ export interface GameState {
   purchases: Purchase[]
   orders: Order[]
   deeds: Deed[]
+  deliveries: Delivery[]
+  crates: Crate[]
+  /** What the town has bought from you these last few days. */
+  soldLately: { typeId: string; at: number }[]
+  store: Store | null
+  sales: Sale[]
   /** From home, newest first. */
   texts: { from: string; text: string; at: number }[]
 }
@@ -171,7 +239,7 @@ export type Action =
   | { type: 'sleep'; force?: boolean }
   | { type: 'pickUp'; itemId: string }
   | { type: 'putDown'; itemId: string; zone: 'shed' | 'yard'; x: number; z: number; yaw: number }
-  | { type: 'postListing'; itemId: string; tone: Tone; title: string; price: Cents; photo: string | null; photoScore: number; ships?: boolean }
+  | { type: 'postListing'; itemId: string; tone: Tone; title: string; price: Cents; photo: string | null; photoScore: number; ships?: boolean; again?: boolean }
   | { type: 'removeListing'; listingId: string }
   | { type: 'reply'; threadId: string; move: 'accept' | 'hold' | 'ignore' | 'counter'; price?: Cents }
   | { type: 'chooseSlot'; threadId: string; at: number }
@@ -191,6 +259,14 @@ export type Action =
   | { type: 'unstrap' }
   | { type: 'parkBike'; x: number; z: number; yaw: number }
   | { type: 'payDebt'; amount: Cents }
+  | { type: 'orderGoods'; lines: { productId: string; count: PackSize }[] }
+  | { type: 'openBox'; deliveryId: string; x: number; z: number; yaw: number }
+  | { type: 'takeOut'; crateId: string }
+  | { type: 'openStore' }
+  | { type: 'closeStore' }
+  | { type: 'editStore'; change: Partial<Pick<Store, 'name' | 'theme' | 'headline' | 'claims' | 'productId' | 'price'>> }
+  | { type: 'buyAds'; amount: Cents }
+  | { type: 'answerComplaint'; saleId: string; move: 'refund' | 'discount' | 'apologise' }
   | { type: 'text'; meetupId: string; move: 'onMyWay' | 'late' | 'cancel' }
 
 export type GameEvent =
@@ -214,6 +290,11 @@ export type GameEvent =
   | { type: 'sellerAnswered'; purchaseId: string }
   | { type: 'orderPlaced' | 'orderPaid' | 'orderRefunded' | 'orderCancelled'; orderId: string }
   | { type: 'charged'; amount: Cents; short: Cents; why: string }
+  | { type: 'boxArrived'; deliveryId: string }
+  /** `average`: how good the things inside are, 0 to 1. */
+  | { type: 'boxOpened'; crateId: string; average: number }
+  | { type: 'storeSale' | 'complaint'; saleId: string }
+  | { type: 'storePaid'; amount: Cents }
   | { type: 'debtCleared' }
   | { type: 'meetupMissed'; meetupId: string }
   | { type: 'meetupFailed'; meetupId: string; why: 'lie' | 'price' | 'cancelled' }

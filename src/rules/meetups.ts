@@ -3,10 +3,10 @@ import { MEET } from '../content/meetupLines'
 import { T } from '../content/tuning'
 import { TOWN } from '../content/townLines'
 import { DROP } from '../content/places'
-import { withYou } from './bike'
 import { takeIn } from './debt'
 import { roomFor } from './items'
-import { closeListing, fill, rating } from './listings'
+import { fill, rating } from './listings'
+import { haveReady, soldAd } from './market'
 import { money, wholeDollars } from './money'
 import { remember } from './people'
 import { lieIn, noticed } from './shipping'
@@ -61,7 +61,7 @@ function sell(ctx: Ctx, d: Deal, price: Cents): Result {
   s.flags.firstSale = true
   d.m.state = 'sold'
   d.t.state = 'dead'
-  closeListing(d.listing, 'sold')
+  soldAd(ctx, d.listing, d.item, 'town')
   const { good, fine, listened, cutOff } = MEET.reviews
   const chatty = d.t.buyer.kind === 'oversharer'
   const heard = chatty && d.m.heard >= STORY
@@ -84,9 +84,11 @@ function fail(ctx: Ctx, d: Deal, state: 'refused' | 'missed' | 'noShow'): void {
 
 export function talk(ctx: Ctx, a: Extract<Action, { type: 'talk' }>): Result {
   const { s, rng, emit } = ctx
-  const d = dealOf(s, a.meetupId)
+  let d = dealOf(s, a.meetupId)
   if (!d || d.m.state !== 'waiting') return no('Nobody is waiting for you.')
-  if (!d.item || !withYou(s, d.item.id, d.m.place)) return no('Go and get it first.')
+  if (!d.item || !haveReady(s, d.item.id, d.m.place)) return no('Go and get it first.')
+  d = dealOf(s, a.meetupId)
+  if (!d?.item) return no('Go and get it first.')
   d.m.state = 'talking'
 
   if (noticed(ctx, lieIn(d.listing, d.item))) {
