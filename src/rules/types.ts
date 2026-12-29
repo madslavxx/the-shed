@@ -185,6 +185,8 @@ export interface Trouble {
   /** Refunded without you after this. */
   until: number
   state: 'coming' | 'open' | 'refunded' | 'discounted' | 'soothed' | 'ignored'
+  /** What settling it cost you. */
+  cost: Cents
 }
 
 export type PackSize = 1 | 5 | 10 | 25

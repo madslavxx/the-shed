@@ -33,6 +33,24 @@ export const T = {
   FLOOD_DAYS: 4,
   FLOOD_NOTICED: 0.8,
 
+  /** Shoplift-ify. */
+  STORE_EARNED: 15_000,
+  STORE_FEE_WEEK: 2900,
+  ADS_MIN: 500,
+  ADS_MAX: 10_000,
+  ADS_RUN: 600,
+  VISITORS_PER_DOLLAR: 6.5,
+  CONVERT: 0.036,
+  CONVERT_MOST: 0.25,
+  CLAIM_PULL: 0.15,
+  HAPPY_REVIEW: 0.3,
+  /** Unhappy strangers: how many are mild, how long they wait, and what works on them. */
+  MILD: 0.6,
+  COMPLAINT_LIFE: 1440,
+  DISPUTE_FEE: 500,
+  DISCOUNT_WORKS: { mild: 0.8, angry: 0.2 },
+  SORRY_WORKS: { mild: 0.75, angry: 0.15 },
+
   MAX_PRICE: 99_999_999,
   REPLY_CHECK: 10,
   REPLY_RATE: 0.3,

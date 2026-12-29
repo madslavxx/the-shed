@@ -90,7 +90,7 @@ const state = shape({
   sales: list(shape({
     id: text, productId, customer: text, price: count, cost: count, at: count, state: oneOf('pending', 'paid'),
     trouble: orNull(shape({
-      at: count, mood: oneOf('mild', 'angry'), text, until: count, state: oneOf('coming', 'open', 'refunded', 'discounted', 'soothed', 'ignored'),
+      at: count, mood: oneOf('mild', 'angry'), text, until: count, state: oneOf('coming', 'open', 'refunded', 'discounted', 'soothed', 'ignored'), cost: count,
     })),
   })),
 })

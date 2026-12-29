@@ -13,6 +13,8 @@ import { answer, isExpectingSomeone, isTalking, meetupsMinute, sendText, talk } 
 import { dueNote } from './objective'
 import { openBox, takeOut, tidyCrates } from './crates'
 import { deliveriesMinute, orderGoods } from './supplier'
+import { answerComplaint, complaintsMinute } from './complaints'
+import { buyAds, closeStore, editStore, openStore, storeMinute } from './store'
 import { Rng } from './rng'
 import { recordWorth } from './worth'
 import { type Action, type Ctx, type GameEvent, type GameState, no, OK, type Result } from './types'
@@ -98,7 +100,11 @@ export class Game {
       case 'orderGoods': return orderGoods(this.ctx, a)
       case 'openBox': return openBox(this.ctx, a)
       case 'takeOut': return takeOut(this.ctx, a)
-      case 'openStore': case 'closeStore': case 'editStore': case 'buyAds': case 'answerComplaint': return no('Not yet.')
+      case 'openStore': return openStore(this.ctx)
+      case 'closeStore': return closeStore(this.ctx)
+      case 'editStore': return editStore(this.ctx, a)
+      case 'buyAds': return buyAds(this.ctx, a)
+      case 'answerComplaint': return answerComplaint(this.ctx, a)
       case 'strap': return strap(this.ctx)
       case 'unstrap': return unstrap(this.ctx)
       case 'parkBike': return parkBike(this.ctx, a)
@@ -131,6 +137,8 @@ export class Game {
     buyingMinute(this.ctx)
     shippingMinute(this.ctx)
     deliveriesMinute(this.ctx)
+    storeMinute(this.ctx)
+    complaintsMinute(this.ctx)
     emit({ type: 'minutePassed' })
     if (!this.asleep && s.now % DAY === T.PASS_OUT) this.sleepUntil(T.LATE_WAKE, true)
   }
