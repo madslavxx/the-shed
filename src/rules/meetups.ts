@@ -105,7 +105,7 @@ export function talk(ctx: Ctx, a: Extract<Action, { type: 'talk' }>): Result {
     const lower = wholeDollars(d.m.price * (1 - rng.range(0.05, 0.2)))
     if (lower < d.m.price) d.m.finalOffer = lower
   }
-  speak(ctx, d, d.m.finalOffer === null ? MEET.happy : MEET.drop, d.m.finalOffer ?? d.m.price)
+  speak(ctx, d, d.m.finalOffer === null ? [...MEET.happy, ...MEET.at[d.m.place].happy] : MEET.drop, d.m.finalOffer ?? d.m.price)
   return OK
 }
 
@@ -136,7 +136,7 @@ export function answer(ctx: Ctx, a: Extract<Action, { type: 'answer' }>): Result
       speak(ctx, d, a.choice === 'refuse' ? MEET.keeps : MEET.charmed, price)
       return sell(ctx, d, price)
     }
-    speak(ctx, d, MEET.walks, price)
+    speak(ctx, d, [...MEET.walks, ...MEET.at[d.m.place].walks], price)
   }
   fail(ctx, d, 'refused')
   emit({ type: 'meetupFailed', meetupId: d.m.id, why: 'price' })
@@ -183,9 +183,9 @@ export function meetupsMinute(ctx: Ctx): void {
     } else if (m.state === 'waiting' && s.now >= m.at + T.BUYER_WAITS + m.extra) {
       const d = dealOf(s, m.id)
       if (!d) { m.state = 'missed'; continue }
-      review(ctx, d, 1, MEET.reviews.missed)
+      review(ctx, d, 1, [...MEET.reviews.missed, ...MEET.at[m.place].missedReviews])
       if (d.item) remember(ctx, { kind: 'missed', name: d.t.buyer.name, typeId: d.item.typeId })
-      d.t.messages.push({ from: 'them', text: fill(rng.pick(MEET.missed), { item: d.name }), at: s.now })
+      d.t.messages.push({ from: 'them', text: fill(rng.pick([...MEET.missed, ...MEET.at[m.place].missed]), { item: d.name }), at: s.now })
       d.t.unread = true
       fail(ctx, d, 'missed')
     }

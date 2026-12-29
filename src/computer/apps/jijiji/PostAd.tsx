@@ -11,8 +11,10 @@ export const newDraft = (): Draft => ({ itemId: null, tone: 'honest', title: nul
 
 const TONES: [Tone, string][] = [['honest', 'Honest'], ['hyped', 'Hyped'], ['lying', 'A lie']]
 
-export function PostAd({ ctx, deps, go, draft, setDraft }: PageProps & { draft: Draft; setDraft(d: Draft): void }) {
+export function PostAd({ ctx, deps, go, draft: written, setDraft }: PageProps & { draft: Draft; setDraft(d: Draft): void }) {
   const { state } = ctx.game
+  // What you wrote was about one thing. If that is gone, so is the ad.
+  const draft = written.itemId === null || state.items.some(i => i.id === written.itemId) ? written : newDraft()
   const mine = state.items.filter(i => i.id === draft.itemId || (i.where.at !== 'curb' && !state.listings.some(l => l.itemId === i.id && isActive(l))))
   const item = mine.find(i => i.id === draft.itemId) ?? mine[0]
   if (!item) {

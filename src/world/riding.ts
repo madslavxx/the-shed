@@ -7,7 +7,7 @@ import { SHED, WALLS } from './layout'
 import { buildBicycle, RACK } from './models/bicycle'
 import { buildItem } from './models/items'
 import type { Box2, MoveInput } from './player'
-import { SHOPS } from './townMap'
+import { DOOR_HALF, SHOPS } from './townMap'
 
 export interface Bike { x: number; z: number; yaw: number; speed: number }
 
@@ -57,13 +57,28 @@ export function stepBike(b: Bike, i: MoveInput, dt: number, walls: Box2[], look 
   return { x, z, yaw, speed }
 }
 
-/** Where your feet land: beside it if there is room, else in front or behind, else where the saddle was. */
+/** Where your feet land: beside it if there is room, else in front or behind, else where the saddle was. Never indoors. */
 export function stepOff(b: { x: number; z: number; yaw: number }, walls: Box2[]): P2 {
   for (const away of [0.8, 1.1]) for (const a of [-Math.PI / 2, Math.PI / 2, Math.PI, 0]) {
     const p = { x: b.x - Math.sin(b.yaw + a) * away, z: b.z - Math.cos(b.yaw + a) * away }
-    if (!walls.some(w => touching(p.x, p.z, w, 0.3))) return p
+    if (![...walls, ...NO_BIKES].some(w => touching(p.x, p.z, w, 0.3))) return p
   }
   return { x: b.x, z: b.z }
+}
+
+/** In front of a door. A bike left here blocks nobody, so it can never shut you in or out. */
+const DOORWAYS: Box2[] = [
+  { minX: -SHED.door, maxX: SHED.door, minZ: SHED.d, maxZ: SHED.d + 1.2 },
+  ...SHOPS.map(s => ({ minX: s.x - DOOR_HALF, maxX: s.x + DOOR_HALF, minZ: s.far ? s.front - 1.2 : s.front, maxZ: s.far ? s.front : s.front + 1.2 })),
+]
+const overlap = (a: Box2, b: Box2) => a.minX < b.maxX && a.maxX > b.minX && a.minZ < b.maxZ && a.maxZ > b.minZ
+
+/** What a parked bike blocks. */
+export function parkedBox({ x, z, yaw }: { x: number; z: number; yaw: number }): Box2[] {
+  const along = Math.abs(Math.sin(yaw)) * 0.7 + 0.2
+  const deep = Math.abs(Math.cos(yaw)) * 0.7 + 0.2
+  const box = { minX: x - along, maxX: x + along, minZ: z - deep, maxZ: z + deep }
+  return DOORWAYS.some(d => overlap(box, d)) ? [] : [box]
 }
 
 /** Your bike: where it stands, what is strapped to it, and riding it. */
@@ -121,11 +136,7 @@ export function createBike(scene: Scene, game: Game, uses: { ride(): void; strap
       return stepOff(at, WALLS)
     },
     walls(): Box2[] {
-      if (riding) return []
-      const { x, z, yaw } = game.state.bike
-      const along = Math.abs(Math.sin(yaw)) * 0.7 + 0.2
-      const deep = Math.abs(Math.cos(yaw)) * 0.7 + 0.2
-      return [{ minX: x - along, maxX: x + along, minZ: z - deep, maxZ: z + deep }]
+      return riding ? [] : parkedBox(game.state.bike)
     },
     targets(): Target[] {
       if (riding) return []

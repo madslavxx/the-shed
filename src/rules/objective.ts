@@ -6,6 +6,7 @@ import { DAY, whenLabel } from './clock'
 import { canRentApartment } from './debt'
 import { dealOf } from './meetups'
 import { money } from './money'
+import { isOpen, momIsUp } from './shops'
 import type { GameState } from './types'
 
 /** The one thing to do next, and where. */
@@ -35,8 +36,11 @@ function nextErrand(s: Readonly<GameState>): Goal {
   const bought = s.purchases.filter(p => p.state === 'agreed' && p.until !== null && p.until <= today).sort((a, b) => a.until! - b.until!)[0]
   if (bought) return { text: `Pick up the ${nameOf(bought.typeId)} from ${bought.seller} by ${whenLabel(s.now, bought.until!)}`, at: DRIVEWAYS[bought.driveway]! }
   if (!s.flags.sawThrift && shops) return { text: 'See what the thrift store has', at: PLACES.thrift }
-  if (s.owed && s.cash) return { text: `Pay your parents ${money(s.owed)}`, at: FRONT_DOOR }
-  if (canRentApartment(s)) return { text: `You have ${money(T.APARTMENT)}. Tell the landlord`, at: PLACES.apartment }
+  if (s.owed && s.cash && momIsUp(s.now)) return { text: `Pay your parents ${money(s.owed)}`, at: FRONT_DOOR }
+  if (canRentApartment(s)) {
+    const have = `You have ${money(T.APARTMENT)}.`
+    return isOpen(s.now) ? { text: `${have} Tell the landlord`, at: PLACES.apartment } : { text: `${have} The landlord is in from 9`, at: null }
+  }
   return { text: `Save ${money(T.APARTMENT)} for an apartment`, at: null }
 }
 

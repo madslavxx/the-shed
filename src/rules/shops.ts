@@ -9,6 +9,8 @@ import { Rng } from './rng'
 import { type Action, type Cents, type Condition, type Ctx, type GameState, type Item, no, OK, type Result } from './types'
 
 export const isOpen = (now: number) => now % DAY >= T.OPEN_FROM && now % DAY < T.OPEN_UNTIL
+/** When there is someone to answer your parents' door. */
+export const momIsUp = (now: number) => now % DAY >= 7 * 60 && now % DAY < 22 * 60
 const CLOSED = no('Closed. Open 9 to 8, like a normal place.')
 
 const STOCK = ITEM_TYPES.filter(t => t.found.includes('thrift'))

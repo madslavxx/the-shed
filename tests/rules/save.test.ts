@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { rentsDueBy } from '../../src/rules/clock'
 import { Game, newGame } from '../../src/rules/game'
+import { dueNote } from '../../src/rules/objective'
 import { decode, encode } from '../../src/rules/save'
 import { post } from './helpers'
 
@@ -57,6 +58,13 @@ it.each(['fresh', 'booked', 'waiting', 'talking'])('upgrades a version 1 save: %
   g.advance(3 * 1440)
   expect(g.state.now).toBeGreaterThan(old.now + 1440)
   expect(decode(encode(g.state)).ok).toBe(true)
+})
+it('says nothing about rent an old save never paid, and still mentions the town', () => {
+  for (const now of [2 * 1440 + 1100, 4 * 1440 + 600, 9 * 1440 + 1200]) {
+    const r = decode(JSON.stringify({ ...JSON.parse(fixture('fresh')), now })); if (!r.ok) throw new Error(r.reason)
+    expect(dueNote(r.state)!.text).toContain('There is a whole town')
+    r.state.now = 16 * 1440 + 1080 - 60; expect(dueNote(r.state)!.text).toContain('Rent is tomorrow')
+  }
 })
 it('knows which Fridays have passed', () => {
   expect([0, 2 * 1440 + 1079, 2 * 1440 + 1080, 9 * 1440 + 1079, 9 * 1440 + 1080].map(rentsDueBy)).toEqual([0, 0, 1, 1, 2])

@@ -90,19 +90,26 @@ function joinsUp(s: GameState): boolean {
 }
 
 type Loose = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
+/** Marks the weeks before there was rent, so nobody writes about them. */
+const quietWeeks = (flags: unknown, weeks: number) =>
+  (typeof flags === 'object' && flags && !Array.isArray(flags) ? { ...flags, ...Object.fromEntries(Array.from({ length: weeks }, (_, i) => [`noRent:${i}`, true])) } : flags)
 const each = (v: unknown, extra: Loose) => (Array.isArray(v) ? v.map(x => ({ ...extra, ...x })) : v)
 
 /** One step for each version, from the oldest on. A step only fills in what that version did not have. */
 const UPGRADES: ((s: Loose) => Loose)[] = [
-  s => ({
-    ...s, version: 2,
-    listings: each(s.listings, { ships: false }),
-    threads: each(s.threads, { trade: null }),
-    meetups: each(s.meetups, { place: 'shed', comes: true, extra: 0, heard: 0 }),
-    // No back rent for weeks when there was no rent.
-    owed: 0, owedSince: null, fridge: [], rentsTaken: typeof s.now === 'number' ? rentsDueBy(s.now) : 0,
-    bike: { ...BIKE_HOME }, thrift: [], pawned: [], purchases: [], orders: [], deeds: [], texts: [],
-  }),
+  s => {
+    // A broken clock is refused later. Here it must not turn into an endless list of weeks.
+    const weeks = count(s.now) && s.now < 1e7 ? rentsDueBy(s.now) : 0
+    return {
+      ...s, version: 2, flags: quietWeeks(s.flags, weeks),
+      listings: each(s.listings, { ships: false }),
+      threads: each(s.threads, { trade: null }),
+      meetups: each(s.meetups, { place: 'shed', comes: true, extra: 0, heard: 0 }),
+      // No back rent for weeks when there was no rent.
+      owed: 0, owedSince: null, fridge: [], rentsTaken: count(s.now) ? rentsDueBy(s.now) : 0,
+      bike: { ...BIKE_HOME }, thrift: [], pawned: [], purchases: [], orders: [], deeds: [], texts: [],
+    }
+  },
 ]
 
 /** Reads a save, refusing anything that could put impossible values into a running game. */

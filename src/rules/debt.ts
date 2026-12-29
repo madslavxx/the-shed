@@ -61,6 +61,7 @@ export function rentMinute(ctx: Ctx): void {
   const { s } = ctx
   while (s.rentsTaken < rentsDueBy(s.now)) {
     const { amount } = nextRent(s)
+    if (s.cash < amount) s.flags[`short:${s.rentsTaken}`] = true
     s.rentsTaken++
     charge(ctx, amount, `Shed rent, week ${s.rentsTaken}`)
   }

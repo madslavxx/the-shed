@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { BIKE_HOME, PLACES } from '../../src/content/places'
 import { WALLS } from '../../src/world/layout'
 import type { Box2, MoveInput } from '../../src/world/player'
-import { BIKE_RADIUS, type Bike, NO_BIKES, stepBike, stepOff } from '../../src/world/riding'
+import { BIKE_RADIUS, type Bike, NO_BIKES, parkedBox, stepBike, stepOff } from '../../src/world/riding'
 import { SHOPS } from '../../src/world/townMap'
 
 const walls = [...WALLS, ...NO_BIKES]
@@ -73,6 +73,47 @@ it('puts you down beside it, never in a wall', () => {
     const p = stepOff({ x, z, yaw: (a * Math.PI) / 4 }, walls)
     expect(inside(p, WALLS, 0.3)).toBe(false)
     expect(Math.hypot(p.x - x, p.z - z)).toBeLessThan(1.2)
+  }
+})
+
+/** Whether someone on foot can get from one spot to the other, trying every 10 cm nearby. */
+const canWalk = (from: { x: number; z: number }, to: { x: number; z: number }, list: Box2[]) => {
+  const key = (i: number, j: number) => `${i},${j}`
+  const seen = new Set([key(0, 0)])
+  const todo: [number, number][] = [[0, 0]]
+  for (let c = todo.pop(); c; c = todo.pop()) {
+    const [i, j] = c
+    const x = from.x + i / 10
+    const z = from.z + j / 10
+    if (Math.hypot(x - to.x, z - to.z) < 0.3) return true
+    // Towards the target last, so it is tried first.
+    const on = Math.sign(to.z - z) || 1
+    for (const [a, b] of [[i, j - on], [i + 1, j], [i - 1, j], [i, j + on]] as const) {
+      const p = { x: from.x + a / 10, z: from.z + b / 10 }
+      if (seen.has(key(a, b)) || Math.hypot(p.x - to.x, p.z - to.z) > 9) continue
+      seen.add(key(a, b))
+      // Whatever you already stand in does not hold you.
+      if (!list.some(w => inside(p, [w], 0.3) && !inside({ x, z }, [w], 0.3))) todo.push([a, b])
+    }
+  }
+  return false
+}
+/** Each door: a spot indoors, one outdoors, and where a bike stops against the front. */
+const DOORS = [
+  { name: 'shed', x: 0, front: 2.2, out: 1, indoors: { x: 0, z: 0.8 }, street: { x: 0, z: 6 } },
+  ...SHOPS.map(s => ({ name: s.id, x: s.x, front: s.front, out: s.far ? -1 : 1, indoors: { x: s.x, z: s.front + (s.far ? 1.3 : -1.3) }, street: { x: s.x, z: 17 } })),
+]
+it.each(DOORS)('never shuts you in or out, wherever you leave it by the door: $name', ({ x, front, out, indoors, street }) => {
+  const near = WALLS.filter(w => w.maxX > x - 9 && w.minX < x + 9)
+  for (let dx = -2; dx <= 2; dx += 0.5) for (const away of [0.42, 0.7, 1.1]) for (let a = 0; a < 16; a++) {
+    const b = { x: x + dx, z: front + out * away, yaw: (a * Math.PI) / 8 }
+    const feet = stepOff(b, WALLS)
+    const where = JSON.stringify(b)
+    expect(out * (feet.z - front), `feet stay outside ${where}`).toBeGreaterThan(-0.05)
+    const list = [...near, ...parkedBox(b)]
+    expect(canWalk(feet, street, list), `to the street ${where}`).toBe(true)
+    // Turning the bike round changes nothing about what it blocks.
+    if (a < 8) expect(canWalk(indoors, street, list), `out of the door ${where}`).toBe(true)
   }
 })
 

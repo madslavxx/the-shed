@@ -228,3 +228,11 @@ it('keeps the draft and windows of one game out of another after importing', asy
   game.load(structuredClone(s)); await flush(); expect(root.querySelector('.jj')).toBeNull()
   os.open('jijiji', { view: 'post' }); await flush(); expect(root.querySelector<HTMLInputElement>('.jj [name=title]')!.value).not.toBe('Secret goose')
 })
+
+it('forgets a half-written ad once the thing is gone, instead of putting it on something else', async () => {
+  const { game, s, things } = start({ view: 'post', items: ['lamp', 'bear'] })
+  await type('title', 'Majestic goose'); await type('price', '150')
+  s.items = s.items.filter(i => i !== things[0]); game.dispatch({ type: 'flag', name: 'x' }); await flush()
+  const field = (name: string) => root.querySelector<HTMLInputElement>(`.jj [name="${name}"]`)!.value
+  expect(field('item')).toBe(things[1]!.id); expect(field('price')).toBe(''); expect(field('title')).not.toBe('Majestic goose')
+})

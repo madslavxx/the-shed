@@ -8,7 +8,6 @@ export const MEET = {
     '{price}, as agreed. I counted it in the car. Twice. I got different numbers.',
     'This will look perfect in a room I do not have yet. {price}.',
     'My therapist said to buy fewer things. This is fewer. {price}.',
-    'Is this your shed? It has a lot of... walls. Here, {price}.',
     'I drove past four times to be sure. {price}. Let us do this.',
     'You look exactly like your ad. {price}.',
     'I told my kids I was at the dentist. {price}, quickly.',
@@ -44,16 +43,29 @@ export const MEET = {
   ],
   keeps: ['...Fine. {price}. You drive a hard bargain.', 'Ugh. OK. {price}. I respect it.', 'Worth a try. Here is {price}.'],
   charmed: ['Honestly? That makes me want it more. {price}.', 'Ha! OK. {price}. I like you.', 'You know what, thanks for telling me. {price}.'],
-  walks: ['Then I am walking. This is me walking.', 'I have been to better sheds.', 'Forget it. I will sit on the floor.'],
+  walks: ['Then I am walking. This is me walking.', 'Forget it. I will sit on the floor.'],
   calledOff: ['You called me here to NOT sell me a {item}?', 'I put on my good hat for this.'],
   missed: [
     'I waited. A squirrel came. The squirrel left. You did not.',
-    'I stood outside your shed for three hours. Your mom gave me a sandwich.',
     'Where were you. I had exact change.',
     'I told everyone I was getting a {item} today.',
     'I am home now. It was a quiet drive.',
-    'Your dad and I talked about gutters for two hours. You owe me.',
   ],
+  /** Lines that only make sense in one of the two meeting places. */
+  at: {
+    shed: {
+      happy: ['Is this your shed? It has a lot of... walls. Here, {price}.'],
+      walks: ['I have been to better sheds.'],
+      missed: ['I stood outside your shed for three hours. Your mom gave me a sandwich.', 'Your dad and I talked about gutters for two hours. You owe me.'],
+      missedReviews: ['Seller did not show up. To their own shed.'],
+    },
+    gas: {
+      happy: ['A stranger, a gas station, {price}. My mother warned me about today.'],
+      walks: ['I have been to better gas stations.'],
+      missed: ['I stood at pump two for three hours. I have been offered a job.', 'I ate four gas station sandwiches waiting for you. You owe me.'],
+      missedReviews: ['Seller did not show up. I bought gas. I do not have a car.'],
+    },
+  },
   /** Quick texts from your phone, and what comes back. */
   texts: {
     onMyWay: { mine: ['On my way.', 'Leaving now.', 'Two minutes. Probably.'], theirs: ['ok', 'I am already looking at the clock.', 'Great. I am the one standing here.', 'Bring the {item}. Do not bring a friend.'] },
@@ -92,6 +104,6 @@ export const MEET = {
       'The photo was the best part of this {item}.',
       'Drove across town to be disappointed in person.',
     ],
-    missed: ['Seller did not show up. To their own shed.', 'No show. Zero stars if I could.', 'I aged.'],
+    missed: ['No show. Zero stars if I could.', 'I aged.'],
   },
 } as const

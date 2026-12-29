@@ -36,10 +36,11 @@ export function notesFor(s: Readonly<GameState>): Note[] {
   const notes = [...FIRST]
   for (let week = 0; RENT_FIRST + week * 7 * DAY - 30 * 60 <= s.now; week++) {
     const due = RENT_FIRST + week * 7 * DAY
-    // Games from before there was rent never had these weeks.
     if (week > s.rentsTaken) break
+    // Games from before there was rent never had these weeks.
+    if (s.flags[`noRent:${week}`]) continue
     notes.push({ at: due - 30 * 60, flag: `rent:${week}`, from: 'Dad', text: once(WARN, week).replace('{rent}', money((week + 1) * T.RENT_STEP)) })
-    if (week < s.rentsTaken) notes.push({ at: due + 20, flag: `paid:${week}`, from: 'Dad', text: s.owed ? SHORT : once(PAID, week) })
+    if (week < s.rentsTaken) notes.push({ at: due + 20, flag: `paid:${week}`, from: 'Dad', text: s.flags[`short:${week}`] ? SHORT : once(PAID, week) })
   }
   for (const f of Object.keys(s.flags)) {
     if (!f.startsWith('bikeBack:')) continue

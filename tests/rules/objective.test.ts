@@ -45,9 +45,19 @@ it('does not talk about rent for weeks before an old save had any', () => {
 it('warns you the day before rent, then says how it went', () => {
   const s = newGame(1); s.now = 1440 + 12 * 60
   expect(dueNote(s)!.text).toContain('$25')
-  s.now = 2 * 1440 + 18 * 60 + 30; s.rentsTaken = 1
-  expect(dueNote(s)!.text).toMatch(/received/i)
-  s.owed = 1500; s.owedSince = 2 * 1440 + 1080; expect(dueNote(s)!.text).toMatch(/fridge/i)
+})
+it.each([
+  ['enough', 4000, 0, /received/i], ['too little', 1000, 0, /short/i], ['enough, while owing for something else', 4000, 9000, /received/i],
+])('says how the rent went with %s', (_, cash, owed, said) => {
+  const s = bare(); Object.assign(s, { cash, owed, owedSince: owed ? 1500 : null, now: 2 * 1440 + 1079 })
+  new Game(s).advance(30); expect(s.rentsTaken).toBe(1); expect(dueNote(s)!.text).toMatch(said)
+})
+it('only sends you to someone who is there', () => {
+  const s = bare(); s.flags.sawThrift = true; s.owed = 1500; s.owedSince = 720; s.cash = 400_000
+  for (const [hour, home] of [[6, false], [7, true], [21, true], [22, false], [25, false]] as const) { s.now = 1440 + hour * 60; expect(objective(s).startsWith('Pay your parents'), `${hour}`).toBe(home) }
+  s.owed = 0; s.owedSince = null
+  s.now = 1440 + 12 * 60; expect(goal(s)).toMatchObject({ text: 'You have $3,000. Tell the landlord', at: PLACES.apartment })
+  s.now = 1440 + 21 * 60; expect(goal(s)).toEqual({ text: 'You have $3,000. The landlord is in from 9', at: null })
 })
 it('nags harder every day you owe, and stops once you have paid', () => {
   const s = newGame(1); s.rentsTaken = 1; s.owed = 1500; s.owedSince = 2 * 1440 + 1080

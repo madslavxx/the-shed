@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PEOPLE } from '../../src/content/buyers'
 import { itemType, nameOf } from '../../src/content/itemTypes'
+import { MEET } from '../../src/content/meetupLines'
 import { TOWN } from '../../src/content/townLines'
 import { trueValue } from '../../src/rules/items'
 import { gossip, greeting, pickPerson, remember } from '../../src/rules/people'
@@ -162,4 +163,20 @@ describe('memory', () => {
     }
     expect(met).toBeGreaterThan(20)
   })
+})
+
+it('nobody at the gas station talks as if they were at your shed', () => {
+  const { happy, walks, missed } = MEET.at.gas
+  const elsewhere = [...happy, ...walks, ...missed, ...MEET.at.gas.missedReviews]
+  for (const line of elsewhere) expect(line).not.toMatch(/your shed|better sheds|own shed|your (mom|dad)/i)
+  const said = new Set<string>()
+  for (let i = 0; i < 80; i++) {
+    const s = bare(i); const item = give(s, 'vase', { at: 'pockets' }); const g = new Game(s)
+    g.dispatch(post(item.id, 500)); s.listings[0]!.status = 'agreed'
+    s.threads.push({ id: 't', listingId: s.listings[0]!.id, offer: 500, agreed: 500, slots: [], state: 'booked', unread: false, pending: null, trade: null, messages: [], buyer: { id: 'b', name: 'Gary', kind: 'ordinary', max: 900, patience: 2, look: 1 } })
+    s.meetups.push({ id: 'm', threadId: 't', at: s.now, price: 500, finalOffer: null, state: 'waiting', place: 'gas', warned: true, line: '', comes: true, extra: 0, heard: 0 })
+    g.advance(200); said.add(s.threads.find(t => t.id === 't')!.messages.at(-1)!.text); said.add(s.reviews.at(-1)!.text)
+  }
+  expect(said.size).toBeGreaterThan(4)
+  for (const line of said) expect(line).not.toMatch(/your shed|own shed|your (mom|dad)/i)
 })

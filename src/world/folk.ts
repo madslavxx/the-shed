@@ -3,7 +3,7 @@ import type { Who } from '../content/folkLines'
 import { FRONT_DOOR } from '../content/places'
 import { DAY } from '../rules/clock'
 import type { Game } from '../rules/game'
-import { isOpen } from '../rules/shops'
+import { isOpen, momIsUp } from '../rules/shops'
 import { lookFrom, turnTo } from './buyers'
 import type { Target } from './interact'
 import { buildPerson, type Person, type PersonLook, posePerson } from './models/person'
@@ -54,7 +54,7 @@ export function createFolk(scene: Scene, game: Game, uses: { talk(f: Folk): void
   })
   const isOut = ({ who }: Folk, i: number) => {
     const m = game.state.now % DAY
-    if (who === 'mom') return m >= 7 * 60 && m < 22 * 60
+    if (who === 'mom') return momIsUp(game.state.now)
     // Two of them never seem to go home.
     if (who === 'passer') return i % 4 === 0 || (m >= 8 * 60 && m < 21 * 60)
     return isOpen(game.state.now)
