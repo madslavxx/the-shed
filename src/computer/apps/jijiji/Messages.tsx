@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { itemType } from '../../../content/itemTypes'
 import { clockOf, whenLabel } from '../../../rules/clock'
 import { parsePrice } from '../../../rules/listings'
@@ -19,7 +19,7 @@ function Chat({ ctx, t }: Pick<PageProps, 'ctx'> & { t: Thread }) {
   const item = state.items.find(i => i.id === listing?.itemId)
 
   // Only counts as read when someone is at the computer to read it.
-  useEffect(() => { if (t.unread && !root.current!.closest('[inert]')) ctx.game.dispatch({ type: 'read', threadId: t.id }) })
+  useLayoutEffect(() => { if (t.unread && !root.current!.closest('[inert]')) ctx.game.dispatch({ type: 'read', threadId: t.id }) })
   useLayoutEffect(() => { log.current!.scrollTop = log.current!.scrollHeight }, [t.messages.length, t.pending, t.state])
 
   const send = (move: 'accept' | 'hold' | 'ignore' | 'counter', amount?: number) => {
