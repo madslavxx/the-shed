@@ -4,7 +4,8 @@
 .sm button, .sm .file { border: 2.5px solid #000; background: #fff; padding: 6px 14px; cursor: pointer; } .sm button:hover, .sm .file:hover { background: #fff6c2; }
 .sm .main { background: var(--yellow); } .sm .danger { background: var(--red); color: #fff; } .sm .danger:hover { background: #ff7a70; }
 .sm .meter { height: 26px; border: 3px solid #000; background: #eee6f7; } .sm .meter i { display: block; height: 100%; background: #4be36a; border-right: 3px solid #000; box-sizing: border-box; min-width: 3px; }
-.sm .graph { display: block; width: 100%; height: 130px; margin-top: 6px; border: 3px solid #000; background: linear-gradient(#0000 96%, #cbbfdc 0) 0 0/100% 25%; box-sizing: border-box; }
+.sm .graph { position: relative; height: 130px; margin-top: 6px; border: 3px solid #000; background: linear-gradient(#0000 96%, #cbbfdc 0) 0 0/100% 25%; box-sizing: border-box; }
+.sm .graph svg { display: block; width: 100%; height: 100%; } .sm .dot { position: absolute; width: 11px; height: 11px; box-sizing: border-box; border: 2px solid #000; border-radius: 50%; background: var(--yellow); transform: translate(-50%, -50%); }
 .sm dl { display: flex; gap: 26px; margin: 8px 0 0; } .sm dt { font-size: 14px; color: #5b5068; } .sm dd { margin: 0; font-size: 20px; }
 .sm label { display: grid; grid-template-columns: 130px 1fr 44px; gap: 12px; align-items: center; margin: 7px 0; } .sm input[type=range] { accent-color: var(--purple); }
 .sm .choices { display: flex; gap: 10px; } .sm .choices label { display: flex; gap: 7px; margin: 0; } .sm input[type=radio] { accent-color: #000; } .sm .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }

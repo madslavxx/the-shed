@@ -18,10 +18,13 @@ function Graph({ s }: { s: Readonly<GameState> }) {
     y: high === low ? 60 : 106 - ((p.total - low) / (high - low)) * 92,
   }))
   return (
-    <svg class="graph" viewBox="0 0 400 120" preserveAspectRatio="none" role="img" aria-label={`Net worth by day, now ${money(points.at(-1)!.total)}`}>
-      <polyline points={at.map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#7b3ff2" stroke-width="4" vector-effect="non-scaling-stroke" />
-      {at.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="4" fill="#ffde2e" stroke="#000" stroke-width="2" />)}
-    </svg>
+    <div class="graph" role="img" aria-label={`Net worth by day, now ${money(points.at(-1)!.total)}`}>
+      {/* The line stretches with the window. The dots sit on top so they stay round. */}
+      <svg viewBox="0 0 400 120" preserveAspectRatio="none">
+        <polyline points={at.map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#7b3ff2" stroke-width="4" vector-effect="non-scaling-stroke" />
+      </svg>
+      {at.map((p, i) => <i key={i} class="dot" style={{ left: `${p.x / 4}%`, top: `${p.y / 1.2}%` }} />)}
+    </div>
   )
 }
 

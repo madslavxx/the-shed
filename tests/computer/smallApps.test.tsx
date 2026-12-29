@@ -26,7 +26,7 @@ it('Net Worth shows cash, the goal and a graph', async () => {
   expect(text()).toContain('$43.17'); expect(text()).toContain('$3,000')
   expect(root.querySelector('[role=progressbar]')!.getAttribute('aria-valuenow')).toBe('1')
   game.advance(725); game.dispatch({ type: 'sleep', force: true }); await flush()
-  expect(root.querySelectorAll('.graph circle')).toHaveLength(2)
+  expect(root.querySelectorAll('.graph .dot')).toHaveLength(2)
 })
 it('Dignity is empty', () => { start(dignity); expect(text()).toContain('This folder is empty.') })
 it('the guru declines your card', async () => {
