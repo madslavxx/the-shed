@@ -56,3 +56,12 @@ it('goes quiet while someone is talking to you, and starts again when they leave
 it('says nothing about ads that are over', () => {
   const { s, l } = listed(); l.status = 'agreed'; expect(adNotes(s, l)).toEqual([])
 })
+it('gives advice on days 1 and 2 only, then leaves you to work it out, but still counts views', () => {
+  const lastMinute = 2 * 1440 - 1
+  const { s, l } = listed(5, { photo: null, photoScore: 0 }, 1440 + 600)
+  s.now = 1440 + 1300; expect(adNotes(s, l)).toHaveLength(2)
+  s.now = lastMinute; expect(adNotes(s, l)).toHaveLength(2)
+  s.now = lastMinute + 1; expect(adNotes(s, l)).toEqual([])
+  s.now += 600; expect(adNotes(s, l)).toEqual([]); expect(adViews(s, l)).toBeGreaterThan(0)
+  const fine = listed(1, {}, 2 * 1440 + 600); expect(adNotes(fine.s, fine.l)).toEqual([])
+})

@@ -9,8 +9,12 @@ export function adViews(s: Readonly<GameState>, l: Listing): number {
   return Math.floor(2.2 * Math.sqrt(Math.max(0, s.now - l.postedAt)) * (0.5 + l.photoScore) * (0.8 + luck * 0.4))
 }
 
-/** Why nobody is writing about a live ad: what is wrong with it, or that nothing is. Empty while a buyer is talking. */
+/**
+ * Why nobody is writing about a live ad: what is wrong with it, or that nothing is. Empty while a buyer is talking,
+ * and after the first days, when players are left to work it out.
+ */
 export function adNotes(s: Readonly<GameState>, l: Listing): string[] {
+  if (s.now >= T.AD_ADVICE_DAYS * DAY) return []
   const item = s.items.find(i => i.id === l.itemId)
   const replies = s.threads.filter(t => t.listingId === l.id)
   if (l.status !== 'live' || !item || replies.some(t => t.state !== 'dead')) return []
