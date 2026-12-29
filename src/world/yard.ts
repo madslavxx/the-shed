@@ -52,7 +52,15 @@ export function createYard(scene: Scene, game: Game, uses: YardUses) {
       models.delete(id)
     }
   }
-  const stop = game.on(e => { if (e.type === 'itemMoved' || e.type === 'sold' || e.type === 'dayStarted') sync() })
+  const stop = game.on(e => {
+    if (e.type === 'loaded') {
+      // Another game may use the same ids for different things.
+      for (const m of models.values()) { scene.remove(m); m.geometry.dispose() }
+      models.clear()
+      sync()
+    }
+    if (e.type === 'itemMoved' || e.type === 'sold' || e.type === 'dayStarted') sync()
+  })
   sync()
 
   const fixed: Target[] = [

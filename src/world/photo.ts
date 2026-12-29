@@ -96,6 +96,7 @@ export function createPhotos(comic: Pick<ComicRenderer, 'capture'>, scene: Scene
   return {
     lastPhoto: (itemId: string): Photo | null => photos.get(itemId) ?? null,
     forget(itemId: string) { photos.delete(itemId) },
+    clear() { photos.clear() },
     /** A picture without the item in it is shown but not kept. */
     shoot(from: PerspectiveCamera, item: { id: string; model: Object3D }, light: number): { image: string; comment: string; score: number } {
       from.getWorldPosition(lens.position)

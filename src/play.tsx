@@ -6,9 +6,12 @@ import { createComputerScreen } from './computer/screen'
 import { itemType } from './content/itemTypes'
 import { T } from './content/tuning'
 import { createLoop } from './platform/loop'
+import { createSettings } from './platform/settings'
+import { createStorage } from './platform/storage'
 import { clockOf } from './rules/clock'
 import { Game, newGame } from './rules/game'
 import type { Item } from './rules/types'
+import { nextPopup } from './rules/worth'
 import { Dialog } from './ui/dialog'
 import { createHud } from './ui/hud'
 import { Pause } from './ui/pause'
@@ -29,7 +32,10 @@ const FOV = 68
 const wait = (seconds: number) => new Promise<void>(done => setTimeout(done, seconds * 1000))
 
 export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
-  const game = new Game(newGame((Math.random() * 2 ** 31) | 0))
+  const storage = createStorage()
+  const settings = createSettings()
+  const fresh = () => newGame((Math.random() * 2 ** 31) | 0)
+  const game = new Game(fresh())
   const comic = createComicRenderer(canvas)
   const scene = new Scene()
   const camera = new PerspectiveCamera(FOV, 1, 0.06, 400)
@@ -38,6 +44,9 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   const hud = createHud(ui)
   const layer = ui.appendChild(document.createElement('div'))
   const cover = ui.appendChild(Object.assign(document.createElement('div'), { className: 'fade' }))
+  /** False until a game is chosen on the title screen, so the title never overwrites a save. */
+  let playing = false
+  const save = () => { if (playing) storage.save(game.state) }
   let me: PlayerState = { ...SPAWN }
   let walked = 0
   let busy = false
@@ -122,7 +131,14 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     item: pickUp,
   })
   game.on(e => {
-    if (e.type === 'itemMoved' || e.type === 'sold') showHeld()
+    if (e.type === 'loaded') {
+      if (held) { camera.remove(held.model); held.model.geometry.dispose(); held = null }
+      pocketPick = null
+      photos.clear()
+      wakeAt()
+    }
+    if (e.type === 'itemMoved' || e.type === 'sold' || e.type === 'loaded') showHeld()
+    if (e.type === 'sold' || e.type === 'dayStarted') save()
     if (e.type === 'sold') photos.forget(e.itemId)
     if (e.type === 'dayStarted' && e.passedOut) void passOut()
   })
@@ -181,7 +197,11 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   const screen = createComputerScreen(ui)
   const glass = Object.assign(document.createElement('div'), { className: 'glass-root' })
   const move = createCameraMove(camera)
-  const desktop = createDesktop(glass, createApps({ lastPhoto: photos.lastPhoto, pictureOf: createItemPictures(comic) }), game, {
+  const desktop = createDesktop(glass, createApps({
+    lastPhoto: photos.lastPhoto, pictureOf: createItemPictures(comic), settings, saving: storage.works,
+    newGame: () => { void startOver() },
+    loaded: s => { game.load(s); save() },
+  }), game, {
     shutDown: () => { void standUp() },
     away: n => hud.toast(`The computer went ding. ${n.title}`, 6),
   })
@@ -199,6 +219,17 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     await screen.open(glass)
     desktop.setVisible(true)
     settled = true
+    const { state } = game
+    if (state.stats.sold && !state.flags.sawWorth) {
+      game.dispatch({ type: 'flag', name: 'sawWorth' })
+      desktop.open('networth')
+    }
+    const popup = nextPopup(state)
+    if (popup) setTimeout(() => {
+      if (!settled) return
+      game.dispatch({ type: 'flag', name: popup.flag })
+      desktop.open('guru', { ad: String(popup.index) })
+    }, 1600)
   }
   const standUp = async () => {
     if (!settled || move.active || input.mode !== 'computer') return
@@ -209,6 +240,10 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     if (held) held.model.visible = true
     sitting = false
     input.setMode('walk')
+  }
+  const startOver = async () => {
+    await standUp()
+    await fadeAnd('Day 1', () => { desktop.closeAll(); game.load(fresh()); save() })
   }
   window.addEventListener('keydown', e => {
     if (e.code !== 'Escape' || input.mode !== 'computer') return
@@ -245,6 +280,14 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     await fadeAnd('You fell asleep where you stood', wakeAt)
   }
 
+  // ---- Saving and preferences
+  setInterval(save, 60_000)
+  window.addEventListener('pagehide', save)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save() })
+  const prefer = () => { comic.setQuality(settings.get().quality) }
+  settings.on(prefer)
+  prefer()
+
   // ---- Every frame
   const resize = () => { comic.resize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix() }
   addEventListener('resize', resize)
@@ -261,7 +304,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
         const bulky = !!item && itemType(item.typeId).size === 'bulky'
         const move = input.move()
         const before = me
-        me = turnPlayer(stepPlayer(me, bulky ? { ...move, run: false } : move, dt, yard.walls, bulky ? 0.5 : 1), look)
+        me = turnPlayer(stepPlayer(me, bulky ? { ...move, run: false } : move, dt, yard.walls, bulky ? 0.5 : 1), look, settings.get().mouseSpeed)
         walked += Math.hypot(me.x - before.x, me.z - before.z)
       }
       camera.position.set(me.x, EYE + Math.sin(walked * 4.4) * 0.022, me.z)
@@ -285,7 +328,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     comic.render(scene, camera)
   }).start()
 
-  show(<div class="cover"><button class="btn" onClick={() => { show(null); input.setMode('walk') }}>Play</button></div>)
+  show(<div class="cover"><button class="btn" onClick={() => { playing = true; show(null); input.setMode('walk') }}>Play</button></div>)
 
-  return { game, input, camera, yard, photos, desktop, place(p: Partial<PlayerState>) { me = { ...me, ...p } } }
+  return { game, input, camera, yard, photos, desktop, storage, place(p: Partial<PlayerState>) { me = { ...me, ...p } } }
 }

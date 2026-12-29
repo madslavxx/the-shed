@@ -113,6 +113,8 @@ export type GameEvent =
   | { type: 'minutePassed' }
   /** An action went through. Comes after anything more specific. */
   | { type: 'changed' }
+  /** A different game was put in place of this one. */
+  | { type: 'loaded' }
   | { type: 'dayStarted'; day: number; passedOut: boolean }
   | { type: 'itemMoved'; itemId: string }
   | { type: 'threadOpened'; threadId: string }

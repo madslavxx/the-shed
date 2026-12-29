@@ -1,0 +1,26 @@
+import { GURU_ADS } from '../content/guru'
+import { T } from '../content/tuning'
+import { clockOf } from './clock'
+import type { Cents, GameState } from './types'
+
+/** Stock counts at what you paid. Its real value is never shown anywhere. */
+export function netWorth(s: Readonly<GameState>): { cash: Cents; stock: Cents; total: Cents } {
+  const stock = s.items.reduce((sum, i) => (i.where.at === 'curb' ? sum : sum + i.paid), 0)
+  return { cash: s.cash, stock, total: s.cash + stock }
+}
+
+/** How close cash alone is to the apartment, 0 to 1. */
+export const goalProgress = (s: Readonly<GameState>) => Math.max(0, Math.min(1, s.cash / T.APARTMENT))
+
+export function recordWorth(s: GameState): void {
+  s.worth.push({ day: clockOf(s.now).day, total: netWorth(s).total })
+}
+
+/** The advert due now, if any. Set its flag once it has been shown. */
+export function nextPopup(s: Readonly<GameState>): { index: number; flag: string } | null {
+  if (!s.stats.sold) return null
+  const flag = `guru:${clockOf(s.now).day}`
+  if (s.flags[flag]) return null
+  const shown = Object.keys(s.flags).filter(k => k.startsWith('guru:')).length
+  return { index: shown % GURU_ADS.length, flag }
+}

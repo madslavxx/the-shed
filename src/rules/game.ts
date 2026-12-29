@@ -5,6 +5,7 @@ import { firstCurb, pickUp, putDown, refreshCurb } from './items'
 import { listingsMinute, postListing, removeListing } from './listings'
 import { answer, isExpectingSomeone, isTalking, meetupsMinute, talk } from './meetups'
 import { Rng } from './rng'
+import { recordWorth } from './worth'
 import { type Action, type Ctx, type GameEvent, type GameState, no, OK, type Result } from './types'
 
 export function newGame(seed: number): GameState {
@@ -14,6 +15,7 @@ export function newGame(seed: number): GameState {
     stats: { sold: 0, earned: 0 }, worth: [], flags: {},
   }
   firstCurb(makeCtx(s, () => {}))
+  recordWorth(s)
   return s
 }
 
@@ -21,13 +23,21 @@ const makeCtx = (s: GameState, emit: Ctx['emit']): Ctx => ({ s, rng: new Rng(s),
 
 /** Owns all game state. The world and the computer send actions here and listen for what happened. */
 export class Game {
-  private readonly ctx: Ctx
+  private ctx: Ctx
   private readonly listeners = new Set<(e: GameEvent) => void>()
+  private readonly emit = (e: GameEvent) => { for (const cb of [...this.listeners]) cb(e) }
   private fraction = 0
   private asleep = false
 
   constructor(state: GameState) {
-    this.ctx = makeCtx(state, e => { for (const cb of [...this.listeners]) cb(e) })
+    this.ctx = makeCtx(state, this.emit)
+  }
+
+  /** Puts another game in place of this one. Listeners stay. */
+  load(state: GameState): void {
+    this.ctx = makeCtx(state, this.emit)
+    this.fraction = 0
+    this.emit({ type: 'loaded' })
   }
 
   get state(): Readonly<GameState> { return this.ctx.s }
@@ -96,6 +106,7 @@ export class Game {
     this.asleep = true
     do this.minute(); while (s.now % DAY !== minuteOfDay)
     this.asleep = false
+    recordWorth(s)
     emit({ type: 'dayStarted', day: clockOf(s.now).day, passedOut })
   }
 }

@@ -204,6 +204,7 @@ export function createDesktop(root: HTMLElement, apps: AppDefinition[], game: Ga
 
   return {
     open, close, notify,
+    closeAll() { for (const w of wins) close(w.id); notices = []; draw() },
     /** Notices nobody has looked at yet. */
     badge: () => notices.length,
     setVisible(v: boolean) {

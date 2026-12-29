@@ -3,7 +3,7 @@ import type { GameState } from '../rules/types'
 
 export const SAVE_KEY = 'the-shed/save'
 
-function browserStorage(): Storage | null {
+export function browserStorage(): Storage | null {
   // Merely reading window.localStorage throws in some locked-down frames.
   try { return window.localStorage } catch { return null }
 }

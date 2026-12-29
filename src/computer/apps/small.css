@@ -1,0 +1,17 @@
+.sm { padding: 18px 22px; font-size: 16px; }
+.sm h1 { font: 400 46px/1 var(--shout); margin: 2px 0 4px; letter-spacing: .02em; }
+.sm h2 { font-size: 18px; margin: 20px 0 8px; } .sm p { margin: 0 0 8px; }
+.sm button, .sm .file { border: 2.5px solid #000; background: #fff; padding: 6px 14px; cursor: pointer; } .sm button:hover, .sm .file:hover { background: #fff6c2; }
+.sm .main { background: var(--yellow); } .sm .danger { background: var(--red); color: #fff; } .sm .danger:hover { background: #ff7a70; }
+.sm .meter { height: 26px; border: 3px solid #000; background: #eee6f7; } .sm .meter i { display: block; height: 100%; background: #4be36a; border-right: 3px solid #000; box-sizing: border-box; min-width: 3px; }
+.sm .graph { display: block; width: 100%; height: 130px; margin-top: 6px; border: 3px solid #000; background: linear-gradient(#0000 96%, #cbbfdc 0) 0 0/100% 25%; box-sizing: border-box; }
+.sm dl { display: flex; gap: 26px; margin: 8px 0 0; } .sm dt { font-size: 14px; color: #5b5068; } .sm dd { margin: 0; font-size: 20px; }
+.sm label { display: grid; grid-template-columns: 130px 1fr 44px; gap: 12px; align-items: center; margin: 7px 0; } .sm input[type=range] { accent-color: var(--purple); }
+.sm .choices { display: flex; gap: 10px; } .sm .choices label { display: flex; gap: 7px; margin: 0; } .sm input[type=radio] { accent-color: #000; } .sm .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.sm .file { position: relative; display: inline-block; grid-template-columns: none; margin: 0; } .sm .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.sm .said { background: #fff6c2; border: 2.5px solid #000; padding: 6px 12px; margin-top: 12px; }
+.sm.empty { height: 100%; box-sizing: border-box; display: grid; place-content: center; text-align: center; font-size: 19px; } .sm.empty small { font-size: 14px; color: #5b5068; }
+.guru { height: 100%; box-sizing: border-box; background: var(--purple); color: #fff; padding: 16px 20px; display: flex; flex-direction: column; font-size: 16px; }
+.guru h2 { font-size: 25px; line-height: 1.12; margin: 0 0 8px; } .guru p { margin: 0 0 10px; font-weight: 400; }
+.guru button { margin-top: auto; align-self: flex-start; background: #ffd23e; color: #111; border: 3px solid #000; box-shadow: 3px 3px 0 #000; padding: 7px 16px; cursor: pointer; } .guru button:hover { background: #ffe47e; }
+.guru .no { margin-top: auto; background: #fff; color: #000; border: 3px solid #000; padding: 7px 12px; font-weight: 700; }
