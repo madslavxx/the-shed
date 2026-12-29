@@ -1,0 +1,44 @@
+.os { position: absolute; inset: 0; display: flex; flex-direction: column; font: 700 15px/1.35 var(--body); color: #000; background: radial-gradient(circle, #ff7fae 27%, transparent 29%) 0 0/16px 16px, #ff5b96; user-select: none; }
+.os button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+.os .menubar { flex: none; height: 31px; background: #fff; border-bottom: 3px solid #000; display: flex; align-items: stretch; padding: 0 8px; z-index: 3; }
+.os .menu { position: relative; display: flex; }
+.os .menu > button { padding: 0 11px; }
+.os .menu:first-child > button { font: 400 18px/1 var(--shout); letter-spacing: .04em; }
+.os .menu > button[aria-expanded=true], .os .menu > button:hover { background: var(--yellow); }
+.os .drop { position: absolute; left: 0; top: 31px; min-width: 190px; background: #fff; border: 3px solid #000; box-shadow: 5px 5px 0 #000; display: grid; }
+.os .drop button { padding: 7px 14px; white-space: nowrap; }
+.os .drop button:hover, .os .drop button:focus-visible { background: var(--cyan); }
+.os .clock { margin-left: auto; align-self: center; padding-right: 6px; }
+.os .desk { position: relative; flex: 1; min-height: 0; overflow: hidden; z-index: 0; }
+.os .icons { position: absolute; right: 16px; top: 16px; display: grid; gap: 14px; }
+.os .icons button { width: 92px; display: grid; justify-items: center; gap: 4px; text-align: center; }
+.os .icons b { position: relative; width: 54px; height: 54px; border: 3px solid #000; border-radius: 50%; box-shadow: 3px 3px 0 #000; display: grid; place-items: center; font-size: 26px; }
+.os .icons button:hover b { transform: translate(-1px, -2px); box-shadow: 4px 5px 0 #000; }
+.os .count { position: absolute; right: -9px; top: -7px; min-width: 21px; height: 21px; box-sizing: border-box; padding: 0 4px; border: 2.5px solid #000; border-radius: 11px; background: var(--red); color: #fff; font: 700 12px/16px var(--body); text-align: center; }
+
+.os .win { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; background: #fff; border: 3px solid #000; box-shadow: 7px 7px 0 #000; }
+.os .win.max { border-width: 0 0 3px; box-shadow: none; }
+.os .bar { flex: none; height: 31px; display: flex; align-items: center; gap: 8px; padding: 0 11px; background: #cfe3ea; border-bottom: 3px solid #000; touch-action: none; cursor: grab; }
+.os .win.front .bar { background: var(--cyan); }
+.os .bar:active { cursor: grabbing; }
+.os .bar button { width: 16px; height: 16px; box-sizing: border-box; border: 2.5px solid #000; border-radius: 50%; flex: none; }
+.os .bar button:hover { filter: brightness(1.2); }
+.os .bar .x { background: var(--red); } .os .bar .m { background: var(--yellow); } .os .bar .z { background: #4be36a; }
+.os .bar span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-left: 4px; }
+.os .app { position: relative; flex: 1; min-height: 0; overflow: auto; }
+.os .grip { position: absolute; right: -3px; bottom: -3px; width: 20px; height: 20px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, #000 50%); }
+.os .crashed { padding: 26px; font-size: 18px; text-align: center; }
+
+.os .notices { position: absolute; right: 14px; top: 12px; width: 290px; display: grid; gap: 10px; z-index: 100000; pointer-events: none; }
+.os .notice { position: relative; background: #fff; border: 3px solid #000; box-shadow: 5px 5px 0 #000; pointer-events: auto; animation: pop .16s ease-out; }
+.os .notice .go { display: block; width: 100%; padding: 9px 34px 10px 13px; }
+.os .notice .go:hover { background: #eafaff; }
+.os .notice strong { display: block; }
+.os .notice .x { position: absolute; right: 9px; top: 10px; width: 16px; height: 16px; border: 2.5px solid #000; border-radius: 50%; background: var(--red); }
+
+.os .dock { position: absolute; left: 50%; bottom: 9px; transform: translateX(-50%); display: flex; gap: 10px; padding: 7px 12px 9px; background: #fff; border: 3px solid #000; border-radius: 16px; z-index: 2; }
+.os .dock button { position: relative; }
+.os .dock b { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border: 2.5px solid #000; border-radius: 10px; font-size: 21px; }
+.os .dock button:hover b { transform: translateY(-3px); }
+.os .dock .open::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 5px; height: 5px; margin-left: -2.5px; background: #000; border-radius: 50%; }
+@media (prefers-reduced-motion: reduce) { .os .notice { animation: none; } }

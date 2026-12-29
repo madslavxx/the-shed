@@ -1,5 +1,8 @@
 import { render, type VNode } from 'preact'
 import { type Mesh, PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three'
+import { createApps } from './computer/apps'
+import { createDesktop } from './computer/desktop'
+import { createComputerScreen } from './computer/screen'
 import { itemType } from './content/itemTypes'
 import { T } from './content/tuning'
 import { createLoop } from './platform/loop'
@@ -10,6 +13,7 @@ import { Dialog } from './ui/dialog'
 import { createHud } from './ui/hud'
 import { Pause } from './ui/pause'
 import { Viewfinder } from './ui/viewfinder'
+import { createCameraMove } from './world/cameraMove'
 import { createInput } from './world/input'
 import { pickTarget, type Target } from './world/interact'
 import { findSpot, inShed, SPAWN } from './world/layout'
@@ -111,7 +115,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   }
 
   const yard = createYard(scene, game, {
-    computer: () => hud.toast('It is still booting.'),
+    computer: () => { void sitDown() },
     bed: () => sleep(),
     note: () => ask('Free chair at the curb. Rent is due Friday.\n\nLove, Dad', 'OK', undefined, undefined, true),
     item: pickUp,
@@ -119,7 +123,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   game.on(e => {
     if (e.type === 'itemMoved' || e.type === 'sold') showHeld()
     if (e.type === 'sold') photos.forget(e.itemId)
-    if (e.type === 'dayStarted' && e.passedOut) void fadeAnd('You fell asleep where you stood', wakeAt)
+    if (e.type === 'dayStarted' && e.passedOut) void passOut()
   })
 
   // ---- The camera
@@ -172,6 +176,44 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
   })
   canvas.addEventListener('contextmenu', e => e.preventDefault())
 
+  // ---- The computer
+  const screen = createComputerScreen(ui)
+  const glass = Object.assign(document.createElement('div'), { className: 'glass-root' })
+  const move = createCameraMove(camera)
+  const desktop = createDesktop(glass, createApps(), game, {
+    shutDown: () => { void standUp() },
+    away: n => hud.toast(`The computer went ding. ${n.title}`, 6),
+  })
+  const seat = { at: new Vector3(), look: new Quaternion() }
+  let sitting = false
+  const sitDown = async () => {
+    if (sitting || busy) return
+    sitting = true
+    seat.at.copy(camera.position); seat.look.copy(camera.quaternion)
+    if (held) held.model.visible = false
+    input.setMode('computer')
+    const front = yard.monitor.getWorldPosition(new Vector3()).add(new Vector3(0, 0.36, 0))
+    await move.to(front.clone().add(new Vector3(0, 0, 0.5)), front)
+    await screen.open(glass)
+    desktop.setVisible(true)
+  }
+  const standUp = async () => {
+    if (!sitting || move.active || input.mode !== 'computer') return
+    desktop.setVisible(false)
+    void screen.close()
+    await move.to(seat.at, seat.look, 0.35)
+    if (held) held.model.visible = true
+    sitting = false
+    input.setMode('walk')
+  }
+  window.addEventListener('keydown', e => {
+    if (e.code !== 'Escape' || input.mode !== 'computer') return
+    // The first Esc in a text field only leaves the field.
+    const field = document.activeElement
+    if (field instanceof HTMLElement && field.matches('input, textarea') && glass.contains(field)) field.blur()
+    else void standUp()
+  })
+
   // ---- Keys
   let target: Target | null = null
   const frozen = () => busy || input.mode !== 'walk'
@@ -192,6 +234,12 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
     if (mode === 'paused') lowerCamera(null)
     if (mode === 'paused') show(<Pause onResume={() => { show(null); input.setMode('walk') }} />)
   })
+
+  const passOut = async () => {
+    if (input.mode === 'photo') lowerCamera('walk')
+    await standUp()
+    await fadeAnd('You fell asleep where you stood', wakeAt)
+  }
 
   // ---- Every frame
   const resize = () => { comic.resize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix() }
@@ -217,6 +265,7 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
       camera.updateMatrixWorld()
       if (held) held.model.quaternion.slerp(sway.setFromAxisAngle(new Vector3(0, 1, 0), 0.45 + Math.sin(walked * 2.2) * 0.05), 0.2)
     }
+    move.step(dt)
     target = mode === 'walk' && !busy ? pickTarget(camera, yard.targets()) : null
     yard.update(camera.position)
 
@@ -234,5 +283,5 @@ export function play(canvas: HTMLCanvasElement, ui: HTMLElement) {
 
   show(<div class="cover"><button class="btn" onClick={() => { show(null); input.setMode('walk') }}>Play</button></div>)
 
-  return { game, input, camera, yard, photos, place(p: Partial<PlayerState>) { me = { ...me, ...p } } }
+  return { game, input, camera, yard, photos, desktop, place(p: Partial<PlayerState>) { me = { ...me, ...p } } }
 }

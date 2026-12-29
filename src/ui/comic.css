@@ -19,6 +19,7 @@
 .monitor.on { opacity: 1; visibility: visible; transition: opacity .16s linear; pointer-events: auto; }
 .monitor .bezel { position: absolute; inset: 14px 22px 40px; background: #efe6cf; border: 4px solid #000; border-radius: 20px; padding: 16px 18px 34px; box-sizing: border-box; }
 .monitor .glass { position: relative; width: 100%; height: 100%; border: 4px solid #000; border-radius: 9px; overflow: hidden; background: #000; box-sizing: border-box; }
+.monitor .glass-root { position: absolute; inset: 0; }
 .monitor .chin { position: absolute; left: 0; right: 0; bottom: 5px; display: flex; justify-content: center; gap: 14px; font: 400 17px/1.2 var(--shout); letter-spacing: .06em; }
 .monitor .lamp { width: 12px; height: 12px; border: 2.5px solid #000; border-radius: 50%; background: #4be36a; align-self: center; }
 .monitor .leave { position: absolute; right: 26px; bottom: 6px; color: #fff; font-size: 14px; }
