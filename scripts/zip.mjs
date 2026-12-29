@@ -6,7 +6,8 @@ import zlib from 'node:zlib'
 
 const out = process.argv[2] ?? 'the-shed.zip'
 const LIMIT_MB = 40
-const files = fs.readdirSync('dist', { recursive: true, withFileTypes: true })
+const dist = process.argv[3] ?? 'dist'
+const files = fs.readdirSync(dist, { recursive: true, withFileTypes: true })
   .filter(e => e.isFile())
   .map(e => path.join(e.parentPath, e.name))
   .sort()
@@ -17,7 +18,7 @@ let offset = 0
 for (const file of files) {
   const data = fs.readFileSync(file)
   const packed = zlib.deflateRawSync(data, { level: 9 })
-  const name = Buffer.from(path.relative('dist', file).split(path.sep).join('/'))
+  const name = Buffer.from(path.relative(dist, file).split(path.sep).join('/'))
   const crc = zlib.crc32(data)
   const shared = Buffer.alloc(26)
   shared.writeUInt16LE(20, 0)            // version needed
@@ -46,5 +47,5 @@ fs.writeFileSync(out, Buffer.concat([...parts, dir, end]))
 
 const mb = fs.statSync(out).size / 1048576
 console.log(`${out}: ${files.length} files, ${mb.toFixed(2)} MB`)
-if (!files.includes(path.join('dist', 'index.html'))) { console.error('No index.html at the top level'); process.exit(1) }
+if (!files.includes(path.join(dist, 'index.html'))) { console.error('No index.html at the top level'); process.exit(1) }
 if (mb > LIMIT_MB) { console.error(`Over the ${LIMIT_MB} MB limit`); process.exit(1) }
