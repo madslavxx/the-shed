@@ -3,6 +3,7 @@ import {
   Matrix4, Mesh, MeshToonMaterial, NearestFilter, Quaternion, RedFormat, Vector3,
 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { layersOf } from './layers'
 
 export type V3 = [number, number, number]
 
@@ -12,6 +13,20 @@ steps.needsUpdate = true
 
 /** The one material every solid thing in the world uses. */
 export const toonMaterial = new MeshToonMaterial({ vertexColors: true, gradientMap: steps })
+
+/**
+ * Shapes that share a surface would flicker as you move, because both are equally far away. Each shape has a
+ * layer number (`lift`), and this brings higher layers a hair closer along the line of sight, so nothing shifts
+ * on screen. The step grows with distance just as fast as the graphics card's sense of depth gets worse, and no
+ * faster: too big a step would push a wall through the trim in front of it. The colour pass and the ink pass must both do it, or lines and colours would disagree.
+ */
+export const PROJECT_LIFTED = /* glsl */`
+  #include <project_vertex>
+  mvPosition.xyz *= 1.0 - lift * (0.00006 - 0.000006 * mvPosition.z);
+  gl_Position = projectionMatrix * mvPosition;`
+toonMaterial.onBeforeCompile = shader => {
+  shader.vertexShader = `attribute float lift;\n${shader.vertexShader.replace('#include <project_vertex>', PROJECT_LIFTED)}`
+}
 
 let partCount = 0
 /** Spreads ids evenly over 0..1 so neighbouring parts never look alike to the ink pass. */
@@ -56,6 +71,8 @@ export class Parts {
   }
 
   build(): Mesh<BufferGeometry, MeshToonMaterial> {
+    const layers = layersOf(this.geos.map(g => g.getAttribute('position').array as Float32Array))
+    this.geos.forEach((g, i) => g.setAttribute('lift', new BufferAttribute(new Float32Array(g.getAttribute('position').count).fill(layers[i]!), 1)))
     const merged = mergeGeometries(this.geos)
     for (const g of this.geos) g.dispose()
     this.geos = []

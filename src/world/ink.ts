@@ -2,6 +2,7 @@ import {
   DepthTexture, HalfFloatType, Mesh, NearestFilter, OrthographicCamera, type PerspectiveCamera, PlaneGeometry,
   RGBAFormat, Scene, ShaderMaterial, Vector2, WebGLRenderTarget, type WebGLRenderer,
 } from 'three'
+import { PROJECT_LIFTED } from './toon'
 
 /** Things on this layer are coloured normally but never outlined (sky, glows). */
 export const NO_INK = 1
@@ -19,13 +20,13 @@ export function createInk(renderer: WebGLRenderer) {
   })
   const factsMaterial = new ShaderMaterial({
     vertexShader: /* glsl */`
-      attribute float part;
+      attribute float part; attribute float lift;
       varying vec3 vN; varying float vPart; varying float vZ;
       void main() {
         #include <beginnormal_vertex>
         #include <defaultnormal_vertex>
         #include <begin_vertex>
-        #include <project_vertex>
+        ${PROJECT_LIFTED}
         vN = transformedNormal; vPart = part; vZ = -mvPosition.z;
       }`,
     fragmentShader: /* glsl */`

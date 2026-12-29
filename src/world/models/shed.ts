@@ -33,7 +33,7 @@ export function buildShed() {
     for (let i = 0; i < 4; i++) {
       const along = (i + 0.5) / 4 * length
       shell.box(length / 4 + 0.07, 0.07, 2 * d + 0.6, C.roof,
-        [side * along * Math.cos(slope), TALL + RISE + 0.09 - along * Math.sin(slope) + i % 2 * 0.015, 0], [wobble(i) * 0.006, 0, -side * (slope + 0.03)])
+        [side * along * Math.cos(slope), TALL + RISE + 0.09 - along * Math.sin(slope) + i % 2 * 0.022, 0], [wobble(i) * 0.006, 0, -side * (slope + 0.03)])
     }
   }
   shell.box(0.9, 0.05, 0.8, C.metal, [1.35, TALL + 0.67, 0.8], [0.02, 0.2, -slope])
@@ -95,7 +95,7 @@ export function buildShed() {
     ;[C.yellow, '#b9e6ff', '#d8f5d0', '#ffd1e0', C.card, C.purple].forEach((col, i) => { c.fillStyle = col; const x = 66 + (i % 3) * 76; const y = 108 + (i >> 2 ? 1 : i / 3 | 0) * 64; c.fillRect(x, y, 62, 50); c.strokeRect(x, y, 62, 50) })
     ;[C.yellow, C.cyan, C.purple, C.trim].forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.arc(390, 72 + i * 62, 22, 0, 7); c.fill(); c.stroke() })
   })
-  screen.position.set(0, 0.36, 0.054)
+  screen.position.set(0, 0.36, 0.057)
   monitor.add(screen)
 
   const note = new Parts().box(0.13, 0.13, 0.006, C.yellow, [0, 0, 0]).build()
@@ -105,7 +105,7 @@ export function buildShed() {
     c.strokeStyle = '#2b3a8f'; c.lineWidth = 6
     for (let i = 0; i < 4; i++) { c.beginPath(); for (let x = 12; x < sw - 12 - i * 9; x += 5) c.lineTo(x, 26 + i * 25 + Math.sin(x * 0.9 + i) * 5); c.stroke() }
   })
-  scrawl.position.z = 0.005
+  scrawl.position.z = 0.007
   note.add(scrawl)
 
   // Invisible handle for sleeping, so any part of the mattress will do.

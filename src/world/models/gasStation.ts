@@ -9,7 +9,7 @@ const X = 114
 /** Two pumps, a roof, a kiosk nobody has seen inside, and a bench for waiting on. */
 export function addGasStation(p: Parts): Object3D[] {
   const { minX, maxX, minZ } = FORECOURT
-  p.box(maxX - minX, 0.03, 14 - minZ, '#9aa0c4', [X, 0.012, (minZ + 14) / 2])
+  p.box(maxX - minX, 0.03, 13.98 - minZ, '#9aa0c4', [X, 0.012, (minZ + 13.98) / 2])
   for (let i = 0; i < 4; i++) p.box(2.2, 0.012, 0.12, C.yellow, [107 + i * 4.6, 0.032, 10.6])
   // Kiosk
   p.box(17, 3.2, 5, C.trim, [X, 1.6, -0.8]).box(17.4, 0.6, 5.4, C.red, [X, 3.4, -0.8]).box(17.2, 0.4, 0.06, C.cyan, [X, 0.4, 1.74])
