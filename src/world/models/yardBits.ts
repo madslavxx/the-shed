@@ -52,7 +52,7 @@ function fences(): Parts {
 function bits(): Parts {
   const p = new Parts()
   addTree(p, -5.5, -3.35, 1.2); addTree(p, 3.45, -4.15, 1); addTree(p, -11, -9, 1.6); addTree(p, 6, -10, 1.5); addTree(p, 14, -12, 1.8); addTree(p, -2, -13, 1.5)
-  addTree(p, -14, 8, 1.1); addTree(p, 19.5, 8.5, 1.2); addTree(p, -6, 25, 1.2); addTree(p, 12.5, 25.5, 1.4); addTree(p, 27, 18, 1.3); addTree(p, -22, 17, 1.3)
+  addTree(p, -14, 8, 1.1); addTree(p, 19.5, 8.5, 1.2); addTree(p, -6, 25, 1.2); addTree(p, 12.5, 25.5, 1.4); addTree(p, 21, 25.8, 1.3); addTree(p, -22, 17, 1.3)
   for (let i = 0; i < 90; i++) {
     const x = -8.6 + spread(i, 5.37, 23)
     const z = -5.6 + spread(i, 3.91, 16)

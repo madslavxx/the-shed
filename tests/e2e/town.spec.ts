@@ -37,6 +37,10 @@ test('a trip into town: thrift, bike, gas station, driveway, post, pawn, rent an
   page.on('pageerror', e => problems.push(e.message))
   page.on('console', m => { if (m.type() === 'error') problems.push(m.text()) })
 
+  // The guru's advert may pop up over the computer at any time. Do what everyone does.
+  const advert = page.locator('.win[aria-label=Sponsored]')
+  await page.addLocatorHandler(advert, async () => { await advert.locator('[aria-label^=Close]').click() })
+
   // Someone who last played before there was a town.
   await page.goto('/')
   await page.evaluate(text => localStorage.setItem('the-shed/save', text), readFileSync('tests/fixtures/save-v1-booked.json', 'utf8'))
@@ -73,7 +77,9 @@ test('a trip into town: thrift, bike, gas station, driveway, post, pawn, rent an
   const buyer = await read(page, s => s.game.state.meetups[0].id)
   const before = await cash(page)
   await expect(page.locator('.objective')).toHaveText(/is waiting at the gas station$/)
-  await page.waitForTimeout(300)
+  // They walk in from the street. Talk to them once they have stopped, or they may be gone before the key is pressed.
+  const spot = () => page.evaluate(`JSON.stringify(window.__shed.buyers.face(${JSON.stringify(buyer)}))`)
+  await expect.poll(async () => { const was = await spot(); await page.waitForTimeout(250); return was === await spot() }, { timeout: 20_000 }).toBe(true)
   await use(page, buyer)
   await agree(page)
   await expect.poll(() => cash(page)).toBeGreaterThan(before)
