@@ -83,3 +83,7 @@ it('opens while a buyer is waiting, and what is in it can be handed to them', ()
 it('has four places for boxes, near the shed', () => {
   expect(DOORSTEP).toHaveLength(4); for (const d of DOORSTEP) expect(Math.hypot(d.x - PLACES.shed.x, d.z - PLACES.shed.z)).toBeLessThan(4)
 })
+it('remembers which products you have held', () => {
+  const s = bare(); s.deliveries.push({ id: 'd', productId: 'fan', count: 1, paid: 1, orderedAt: 0, arrivesAt: 1, state: 'outside' }); const g = new Game(s); g.dispatch({ type: 'openBox', deliveryId: 'd', x: 0, z: 0, yaw: 0 })
+  expect(s.flags['held:fan']).toBeUndefined(); g.dispatch({ type: 'takeOut', crateId: s.crates[0]!.id }); expect(s.flags['held:fan']).toBe(true)
+})

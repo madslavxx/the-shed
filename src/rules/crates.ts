@@ -54,6 +54,7 @@ export function takeOut({ s, emit }: Ctx, a: Extract<Action, { type: 'takeOut' }
   const room = roomFor(s, item.typeId)
   if (!room.ok) return room
   item.where = room.where
+  s.flags[`held:${item.typeId}`] = true
   emit({ type: 'itemMoved', itemId: item.id })
   return OK
 }

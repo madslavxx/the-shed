@@ -10,7 +10,7 @@
 .os .drop button:hover, .os .drop button:focus-visible { background: var(--cyan); }
 .os .clock { margin-left: auto; align-self: center; padding-right: 6px; }
 .os .desk { position: relative; flex: 1; min-height: 0; overflow: hidden; z-index: 0; }
-.os .icons { position: absolute; right: 16px; top: 16px; display: grid; gap: 14px; }
+.os .icons { position: absolute; right: 16px; top: 16px; height: calc(100% - 24px); display: flex; flex-flow: column wrap-reverse; align-content: flex-start; gap: clamp(4px, 1.4vh, 14px) 10px; pointer-events: none; } .os .icons button { pointer-events: auto; }
 .os .icons button { width: 92px; display: grid; justify-items: center; gap: 4px; text-align: center; }
 .os .icons b { position: relative; width: 54px; height: 54px; border: 3px solid #000; border-radius: 50%; box-shadow: 3px 3px 0 #000; display: grid; place-items: center; font-size: 26px; }
 .os .icons button:hover b { transform: translate(-1px, -2px); box-shadow: 4px 5px 0 #000; }

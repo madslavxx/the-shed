@@ -2,11 +2,11 @@ import { itemType } from '../content/itemTypes'
 import { PRODUCTS } from '../content/products'
 import { CLAIMS, CUSTOMERS, HEADLINES, STORE_NAMES, STORE_REVIEWS, THEMES } from '../content/storeLines'
 import { T } from '../content/tuning'
-import { clockOf, DAY, waking } from './clock'
+import { clockOf, DAY, waking, whenLabel } from './clock'
 import { troubleFor } from './complaints'
 import { charge, spend, takeIn, tooDear } from './debt'
 import { money } from './money'
-import { popularity, unitCost } from './supplier'
+import { buzz, popularity, unitCost } from './supplier'
 import { type Action, type Cents, type Ctx, type GameState, no, OK, type Result, type Review, type Store } from './types'
 
 const WEEK = 7 * DAY
@@ -43,6 +43,19 @@ export function adsRunning(s: Readonly<GameState>): number | null {
 export function pendingPay(s: Readonly<GameState>): { amount: Cents; at: number } {
   const today = Math.floor(s.now / DAY) * DAY + T.MORNING_CHORES
   return { amount: s.sales.reduce((sum, x) => (x.state === 'pending' ? sum + x.price - x.cost : sum), 0), at: today > s.now ? today : today + DAY }
+}
+
+/** Why it is, or is not, selling. */
+export function storeStatus(s: Readonly<GameState>): string {
+  const { store } = s
+  if (!store?.open) return 'The store is closed.'
+  if (!store.productId || !store.price) return 'There is nothing to sell yet.'
+  const until = adsRunning(s)
+  if (!until) return store.ads.length || store.days.some(d => d.ads > 0) ? 'Your ads have finished, so nobody is coming.' : 'Nobody knows you exist. Ads fix that.'
+  if (store.price >= itemType(store.productId).value * T.PRICE_PUTS_OFF) return 'People come, look at the price and leave.'
+  if (buzz(s, store.productId) === 'quiet') return 'Nobody is thinking about this product this week. They have moved on.'
+  if ((storeStars(s) ?? 3) < 2) return 'People read what strangers say about you, and leave.'
+  return `Your ads are running until ${whenLabel(s.now, until)}.`
 }
 
 // ---- Keeping the books
