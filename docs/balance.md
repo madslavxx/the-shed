@@ -24,9 +24,9 @@ Not touched: how often people reply, the length of a day, and haggling, because 
 
 | Player | Reached $3,000 | On day (range) | Real minutes | Worth after day 3 | Day 6 | Day 9 | Day 12 | Ever owed money |
 |---|---|---|---|---|---|---|---|---|
-| Careful: buys low, tells the truth | 40 of 40 | 15 (11 to 24) | 79 (fastest 58) | $361 | $1095 | $1801 | $2863 | 7 |
-| Liar: the same, but every ad lies | 0 of 40 | never |  | $227 | $581 | $890 | $1269 | 28 |
-| Curb only: never spends | 0 of 40 | never |  | $291 | $602 | $890 | $1108 | 0 |
+| Careful: buys low, tells the truth | 40 of 40 | 16 (11 to 24) | 81 (fastest 57) | $351 | $1013 | $1762 | $2817 | 7 |
+| Liar: the same, but every ad lies | 0 of 40 | never |  | $233 | $604 | $827 | $1158 | 24 |
+| Curb only: never spends | 0 of 40 | never |  | $291 | $609 | $916 | $1151 | 0 |
 | Does almost nothing | 0 of 40 | never |  | $18 | $18 | $18 | $-32 | 40 |
 
 Middle result of 40 games each. The careful player had 25 days, the others 16.
@@ -66,3 +66,20 @@ The plan asked for 10 to 14 days. Getting there needed prices three times what t
 | Typewriter, no E | $125 | $315 |
 | Record player, one record | $150 | $375 |
 | Keyboard, demo song only | $170 | $425 |
+
+## The online half
+
+The table under "Where it ended up" was measured again with this version. The small differences come from the new rules using the same dice.
+
+| Player | Reached $3,000 | On day (range) | Real minutes | Worth after day 3 | Day 6 | Day 9 | Day 12 | From the store | Ever owed money |
+|---|---|---|---|---|---|---|---|---|---|
+| Careful: buys low, tells the truth, never goes online | 40 of 40 | 16 (11 to 24) | 81 (fastest 57) | $351 | $1013 | $1762 | $2817 | $0 | 7 |
+| Sensible: careful, plus AliExcess and a store run from what is on screen | 40 of 40 | 14 (10 to 17) | 74 (fastest 49) | $276 | $983 | $2265 | $3496 | $1589 | 15 |
+| Dropshipper: everything into the store once there is one | 40 of 40 | 13 (10 to 17) | 66 (fastest 46) | $330 | $1457 | $2387 | $3020 | $1723 | 13 |
+| Greedy store: every claim, high price, answers nobody (13 days) | 3 of 40 | mostly not | 72 (fastest 47) | $330 | $1839 | $1966 | $1874 | $-683 | 28 |
+
+One setting changed: a dollar of ads brings 6.2 visitors instead of 6.5. At 6.5 a player who put everything into the store could finish in 35 real minutes, and the design says nobody should manage it in under 40.
+
+For the sensible player, a middling 38% of the profit comes from the store. The design asks for about 40%.
+
+The plan asked for 10 to 13 days and this lands on 14. The changes that brought it to 13 also let the fastest player finish too soon, so the 60 to 90 real minutes won, as before.
