@@ -168,7 +168,7 @@ There are also ordinary buyers, who make up about a third of the total so the ot
 
 ### AliExcess (the supplier)
 
-- A crowded shopping site: countdown timers, 91% off everything, badly translated product names, five-star reviews that describe a disaster.
+- A crowded shopping site: countdown timers, 84 to 96% off everything, badly translated product names, five-star reviews that describe a disaster.
 - About **20 products**, sold in packs of 5, 10 or 25. Bigger packs cost less per item. Medium goods come in packs of 5 only, so orders fit in the shed. Single samples cost more each and arrive the next day. Things for yourself, such as shed upgrades, are sold singly. **(my call)**
 - Each product has a hidden quality range. Reviews and suspicious photos give hints. What arrives may be great, bad, or not quite the thing (a phone case for a phone that does not exist).
 - The first order always arrives the next day. After that, delivery takes 2 to 3 days, tracked with unhelpful updates. Boxes land outside the shed door and you open them by hand.

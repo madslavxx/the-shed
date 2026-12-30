@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
+import { PRODUCTS } from '../../../content/products'
 import type { Cents } from '../../../rules/types'
 import type { CartLine } from '../../../rules/supplier'
 import type { AppContext } from '../../registry'
@@ -13,8 +14,10 @@ export interface PageProps {
   go(view: View, productId?: string): void
 }
 
-/** Every price here is 91% off a price nobody ever paid. */
-export const wasPrice = (now: Cents): Cents => Math.round(now / 0.09)
+/** 84 to 96, always the same for each thing and never the same as its neighbour. It says nothing about how good the thing is. */
+export const percentOff = (id: string): number => 84 + ((PRODUCTS.findIndex(p => p.id === id) * 5 + 7) % 13)
+/** A price nobody ever paid. */
+export const wasPrice = (id: string, now: Cents): Cents => Math.round(now / (1 - percentOff(id) / 100))
 /** Real minutes, because their sale has nothing to do with your day. It ends every five minutes, for ever. */
 export function countdown(ms: number): string {
   const left = 299 - (Math.floor(ms / 1000) % 300)

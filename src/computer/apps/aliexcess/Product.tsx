@@ -4,7 +4,7 @@ import { product } from '../../../content/products'
 import { money } from '../../../rules/money'
 import { packPrice, packsFor, reviewsFor, soldToday } from '../../../rules/supplier'
 import type { PackSize } from '../../../rules/types'
-import { Countdown, type PageProps, Shot, wasPrice } from './parts'
+import { Countdown, type PageProps, percentOff, Shot, wasPrice } from './parts'
 
 export function Product({ ctx, deps, cart, setCart, go, id }: PageProps & { id: string }) {
   const [count, setCount] = useState<PackSize>(1)
@@ -18,7 +18,7 @@ export function Product({ ctx, deps, cart, setCart, go, id }: PageProps & { id: 
         <Shot deps={deps} id={id} name={p.listedAs} />
         <div class="buy">
           <h2>{p.listedAs}</h2>
-          <p class="cost"><strong>{money(price)}</strong> <s>{money(wasPrice(price))}</s> <i class="off">91% off</i></p>
+          <p class="cost"><strong>{money(price)}</strong> <s>{money(wasPrice(id, price))}</s> <i class="off">{percentOff(id)}% off</i></p>
           <p class="ends">Price goes up in <Countdown /></p>
           <div class="packs" role="group" aria-label="How many">
             {packsFor(id).map(n => (

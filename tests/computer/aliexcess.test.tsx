@@ -36,13 +36,12 @@ it('is not on the desktop before the first sale, and is after it', async () => {
   game.dispatch({ type: 'flag', name: 'firstSale' }); await flush()
   expect(root.querySelector('.icons')!.textContent).toContain('AliExcess'); os.open('aliexcess'); expect(root.querySelector('.ax')).not.toBeNull()
 })
-it('shows all 20 with a countdown, "91% off" and a crossed-out price', () => {
+it('shows all 20 with a countdown, a sale and a crossed-out price', () => {
   start(); const cards = [...root.querySelectorAll('.ax .card')]
   expect(cards).toHaveLength(20)
   for (const [i, c] of cards.entries()) {
     const price = packPrice(PRODUCTS[i]!.id, 1)
-    expect(c.textContent).toContain(PRODUCTS[i]!.listedAs); expect(c.textContent).toContain('91% off'); expect(c.textContent).toContain(money(price))
-    expect(c.querySelector('s')!.textContent).toBe(money(Math.round(price / 0.09)))
+    expect(c.textContent).toContain(PRODUCTS[i]!.listedAs); expect(c.textContent).toMatch(/\d\d% off/); expect(c.textContent).toContain(money(price))
   }
   expect(root.querySelector('.ax [role=timer]')!.textContent).toMatch(/0[0-4]:[0-5]\d/)
 })
@@ -109,4 +108,14 @@ it('tracks each order, newest update first, and says when it is outside', async 
   expect(news.length).toBeGreaterThan(2); expect([...fan.querySelectorAll('.steps li')].map(l => l.querySelector('span')!.textContent)).toEqual(news)
   expect(frog.textContent).toContain('outside your shed'); expect(fan.textContent).not.toContain('outside your shed')
   expect(root.querySelector('.os .count')!.textContent).toBe('1'); game.advance(1); await flush()
+})
+it('has a slightly different sale on each thing, the same on its own page, and the crossed-out price agrees', async () => {
+  start(); const cents = (el: Element | null) => Number(el!.textContent!.replace(/[$,]/g, '')) * 100
+  const off = [...root.querySelectorAll('.ax .card')].map(c => {
+    const n = Number(/(\d+)% off/.exec(c.textContent!)![1]); expect(n).toBeGreaterThanOrEqual(84); expect(n).toBeLessThanOrEqual(96)
+    expect(Math.round((1 - cents(c.querySelector('strong')) / cents(c.querySelector('s'))) * 100)).toBe(n)
+    return n
+  })
+  expect(new Set(off).size).toBeGreaterThanOrEqual(10); off.slice(1).forEach((n, i) => expect(n).not.toBe(off[i]))
+  await click(new RegExp(PRODUCTS[3]!.listedAs)); expect(root.querySelector('.ax .cost')!.textContent).toContain(`${off[3]}% off`)
 })
