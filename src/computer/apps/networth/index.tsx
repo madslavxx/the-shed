@@ -3,7 +3,7 @@ import { T } from '../../../content/tuning'
 import { nextRent } from '../../../rules/debt'
 import { clockOf, whenLabel } from '../../../rules/clock'
 import { money } from '../../../rules/money'
-import { pendingPay } from '../../../rules/store'
+import { pendingPay, soFar } from '../../../rules/store'
 import type { GameState } from '../../../rules/types'
 import { goalProgress, netWorth } from '../../../rules/worth'
 import { mountApp } from '../../appRoot'
@@ -44,7 +44,7 @@ function View({ s }: { s: Readonly<GameState> }) {
         <div><dt>Stock, at what you paid</dt><dd>{money(w.stock)}</dd></div>
         {w.coming > 0 && <div><dt>On its way</dt><dd>{money(w.coming)}</dd></div>}
         {w.owed > 0 && <div class="owed"><dt>Owed to your parents</dt><dd>{money(-w.owed)}</dd></div>}
-        {s.store && <div class={s.store.made < 0 ? 'owed' : ''}><dt>The store, all in</dt><dd>{money(s.store.made)}</dd></div>}
+        {s.store && <div class={soFar(s) < 0 ? 'owed' : ''}><dt>The store so far</dt><dd>{money(soFar(s))}</dd></div>}
         <div><dt>Things sold</dt><dd>{s.stats.sold}</dd></div>
         <div><dt>Made from sales</dt><dd>{money(s.stats.earned)}</dd></div>
       </dl>

@@ -56,8 +56,9 @@ describe('waiting for the buyer', () => {
 describe('the sale', () => {
   it('pays the agreed price, removes the item, closes the ad and drops its photo', () => {
     const { s, g, listing, m, seen } = booked({ inMinutes: 1, fresh: true })
-    g.advance(1); g.dispatch(talk)
+    s.items[0]!.paid = 700; g.advance(1); g.dispatch(talk)
     expect(g.dispatch(answer('accept'))).toEqual({ ok: true })
+    expect(listing).toMatchObject({ got: 2000, cost: 700 })
     expect(s.cash).toBe(4317 + 2000)
     expect(s.items).toHaveLength(0)
     expect(listing).toMatchObject({ status: 'sold', photo: null })

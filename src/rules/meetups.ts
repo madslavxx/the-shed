@@ -61,7 +61,7 @@ function sell(ctx: Ctx, d: Deal, price: Cents): Result {
   s.flags.firstSale = true
   d.m.state = 'sold'
   d.t.state = 'dead'
-  soldAd(ctx, d.listing, d.item, 'town')
+  soldAd(ctx, d.listing, d.item, 'town', d.t.trade ? null : price)
   const { good, fine, listened, cutOff } = MEET.reviews
   const chatty = d.t.buyer.kind === 'oversharer'
   const heard = chatty && d.m.heard >= STORY

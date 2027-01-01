@@ -53,6 +53,7 @@ export function postListing({ s, id }: Ctx, a: Extract<Action, { type: 'postList
     id: id('l'), itemId: item.id, photo: a.photo, photoScore: a.photo ? Math.max(0, Math.min(1, a.photoScore)) : 0,
     tone: a.tone, title: a.title.trim().slice(0, 60) || itemType(item.typeId).name, price: a.price, postedAt: s.now, status: 'live', ships: a.ships ?? false, again: a.again ?? false,
   })
+  if (itemType(item.typeId).found.includes('bulk')) s.flags.listedBox = true
   return OK
 }
 

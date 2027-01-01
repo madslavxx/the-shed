@@ -60,7 +60,7 @@ it('updates the preview while you type, in all five themes, with the small print
 })
 it('keeps an empty name on screen but not in the store', async () => { const s = able(); s.store = store(); start(s, 'page'); await type('name', ''); expect(s.store.name).toBe('Calm Frog'); expect(root.querySelector<HTMLInputElement>('.sf [name=name]')!.value).toBe(''); expect(text()).toContain('It needs a name') })
 it('says what you make on each sale, and warns when it is less than nothing', async () => {
-  const s = able(); s.store = store(); start(s, 'product'); await setPrice( '30'); expect(text()).toContain(`You make ${money(3000 - unitCost('frog'))} on each one.`)
+  const s = able(); s.store = store(); start(s, 'product'); await setPrice( '30'); expect(text()).toContain(`You keep ${money(3000 - unitCost('frog'))} from each one, before ads.`)
   await setPrice( '1'); expect(root.querySelector('.sf .bad')!.textContent).toContain('You lose'); await setPrice( 'free'); expect(root.querySelector('.sf [role=alert]')!.textContent).toContain('not a price'); expect(s.store.price).toBe(100)
 })
 it('says when the ads you are buying end, and what you can still buy today', async () => {
@@ -106,4 +106,29 @@ it('asks for a new price when you change the product, and sells nothing until th
 it('never tells you the price is too high at a price that gives the value away', () => {
   const s = able(); s.now = best(s, 'frog'); const at = (price: number) => { s.store = store({ price, ads: [{ at: s.now - 10, spent: 500 }] }); return storeStatus(s) }
   expect(new Set([1000, 2000, 2999, 3000, 3001, 4500, 9000].map(at)).size).toBe(1)
+})
+it('explains how a store works the first time, and again when asked', async () => {
+  const { s } = start(); expect(text()).toMatch(/no stock/i); await click('Open my store for $29'); const how = () => root.querySelector('.sf .how')
+  expect(how()!.textContent).toMatch(/do not buy any stock/i); expect(how()!.textContent).toMatch(/factory sends it/i); expect(how()!.textContent).toMatch(/pay for ads even if nobody buys/i); expect(how()!.textContent).toMatch(/jijiji/)
+  await click('Got it'); expect(how()).toBeNull(); expect(s.flags.storeTaught).toBe(true); await click('How does this work?'); expect(how()).not.toBeNull(); await click('Got it'); expect(how()).toBeNull()
+})
+it('says the ones in your shed are not for the store', () => {
+  const s = able(); s.store = store(); start(s, 'product'); expect(text()).toMatch(/do not need to have any/i); expect(text()).not.toContain('in your shed'); root.remove()
+  for (let n = 0; n < 3; n++) s.items.push({ id: `f${n}`, typeId: 'frog', condition: 'good', paid: 100, where: { at: 'pockets' }, since: 0, caught: 0 }); start(s, 'product'); expect(text()).toContain('You have 3 of these yourself. The store does not use them. Sell them on jijiji.')
+})
+it('says whether you are ahead, counting orders that have not been paid yet, and where it all went', () => {
+  const s = able(); s.store = store({ made: -2900 - 1000, totals: { sales: 0, factory: 0, ads: 1000, fees: 2900, back: 0, before: 0 } })
+  for (const id of ['a', 'b', 'c']) s.sales.push(upset(id, { state: 'pending', trouble: null })); start(s)
+  expect(text()).toContain('You are $25.80 ahead'); const rows = [...root.querySelectorAll('.sf .went tr')].map(r => r.textContent); expect(rows).toEqual(['Strangers paid$90', 'The factory took-$25.20', 'Ads-$10', 'Weekly fees-$29', 'All in$25.80'])
+})
+it('says behind when it is, and adds up for a store from before the books were kept', () => {
+  const s = able(); s.store = store({ made: -5000 }); start(s); expect(text()).toContain('You are $50 behind'); expect(root.querySelector('.sf .went')!.textContent).toContain('Before these books-$50')
+})
+it('says how many sales the ads need before they pay for themselves', async () => {
+  const s = able(); s.store = store(); start(s, 'ads'); await type('amount', '50'); expect(text()).toContain(`You keep ${money(3000 - unitCost('frog'))} from each sale, so these ads need ${Math.ceil(5000 / (3000 - unitCost('frog')))} sales to pay for themselves.`)
+  s.store.price = 100; await type('amount', '40'); expect(text()).toContain('You lose money on every sale'); await type('amount', 'x'); expect(text()).not.toMatch(/pay for themselves/)
+})
+it('warns that ads are wasted on something nobody is asking about', () => {
+  const s = able(); s.store = store(); s.now = best(s, 'frog', false); start(s, 'ads'); expect(text()).toContain('mostly be wasted'); root.remove()
+  s.now = best(s, 'frog'); start(s, 'ads'); expect(text()).not.toContain('wasted')
 })

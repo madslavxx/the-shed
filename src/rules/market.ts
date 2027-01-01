@@ -4,7 +4,7 @@ import { T } from '../content/tuning'
 import { withYou } from './bike'
 import { DAY } from './clock'
 import { closeListing, isActive } from './listings'
-import type { Ctx, GameState, Item, Listing } from './types'
+import type { Cents, Ctx, GameState, Item, Listing } from './types'
 
 /** Middling is small. Each one you sell here makes the next buyer a little less excited, for a few days. */
 export function localDemand(s: Readonly<GameState>, typeId: string): number {
@@ -33,8 +33,8 @@ export function haveReady(s: GameState, itemId: string, place: PlaceId): boolean
   return true
 }
 
-/** Closes an ad for something you have just handed over, and puts it up again for the next one if you asked for that. */
-export function soldAd({ s, id }: Ctx, l: Listing, item: Item, where: 'town' | 'post'): void {
+/** Closes an ad for something you have just handed over, notes what you were left with unless it was a trade, and puts it up again for the next one if you asked for that. */
+export function soldAd({ s, id }: Ctx, l: Listing, item: Item, where: 'town' | 'post', got: Cents | null): void {
   if (where === 'town') {
     s.soldLately = [...s.soldLately.filter(x => s.now - x.at < T.FLOOD_DAYS * DAY), { typeId: item.typeId, at: s.now }]
     if (localDemand(s, item.typeId) < T.FLOOD_NOTICED && !Object.keys(s.flags).some(f => f.startsWith('flooded:'))) s.flags[`flooded:${Math.floor(s.now / DAY)}`] = true
@@ -42,6 +42,7 @@ export function soldAd({ s, id }: Ctx, l: Listing, item: Item, where: 'town' | '
   const next = l.again && s.items.find(i => i !== item && i.where.at !== 'curb' && alike(i, item) && !s.listings.some(x => x.itemId === i.id && isActive(x)))
   if (next) s.listings.push({ ...l, id: id('l'), itemId: next.id, postedAt: s.now, status: 'live' })
   closeListing(l, 'sold')
+  if (got !== null) Object.assign(l, { got, cost: item.paid })
 }
 
 /** AliExcess goods. The pawn shop knows them when it sees them. */

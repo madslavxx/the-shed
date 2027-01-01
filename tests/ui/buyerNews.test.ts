@@ -71,13 +71,13 @@ it('passes on complaints, and says where store money went', () => {
 })
 it('sums the night up in one go', () => {
   const { s, game, tell, news } = shop(); s.now = 1300; s.sales.push(order('a'), { ...order('b'), state: 'paid', trouble: { at: 1500, mood: 'mild', text: '', until: 5000, state: 'coming', cost: 0 } }); (game as unknown as { emit(e: object): void }).emit({ type: 'storeSale', saleId: 'a' }); game.dispatch({ type: 'sleep', force: true }); expect(tell).not.toHaveBeenCalled()
-  news.awake(); expect(tell.mock.calls).toEqual([['Calm Frog, while you slept', '1 stranger bought something. It paid you $12. 1 person wrote to complain.']])
+  news.awake(); expect(tell.mock.calls).toEqual([['Calm Frog, while you slept', '1 stranger bought something. It paid you $12. 1 person wrote to complain. You are $12 ahead so far.']])
 })
 it('tells you in the morning what the store took in the night, and what went on the fridge', () => {
   const { s, game, tell, news } = shop(); s.now = 1300; s.cash = 1000; s.store!.paidUntil = 1400
   s.sales.push({ ...order('a'), state: 'paid', trouble: { at: 1, mood: 'mild', text: '', until: 1450, state: 'open', cost: 0 } })
   game.dispatch({ type: 'sleep', force: true }); news.awake()
-  expect(tell.mock.calls).toEqual([['Calm Frog, while you slept', 'It cost you $54. $44 of that is on the fridge now.']])
+  expect(tell.mock.calls).toEqual([['Calm Frog, while you slept', 'It cost you $54. $44 of that is on the fridge now. You are $54 behind so far.']])
 })
 it('never takes the rent for store news, whatever the store is called', () => {
   const { s, game, tell } = shop(); s.store!.name = 'S'; s.rentsTaken = 0; s.cash = 0; s.now = 2 * 1440 + 1079; game.advance(2)

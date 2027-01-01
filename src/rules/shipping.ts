@@ -63,7 +63,7 @@ export function ship(ctx: Ctx, a: Extract<Action, { type: 'ship' }>): Result {
   const item = s.items.find(i => i.id === o.itemId)
   s.items = s.items.filter(i => i !== item)
   const l = s.listings.find(x => x.id === o.listingId)
-  if (l && item) soldAd(ctx, l, item, 'post')
+  if (l && item) soldAd(ctx, l, item, 'post', o.price - o.postage)
   emit({ type: 'itemMoved', itemId: o.itemId })
   return OK
 }
@@ -89,6 +89,8 @@ export function shippingMinute(ctx: Ctx): void {
       emit({ type: 'orderPaid', orderId: o.id })
     } else if (o.state === 'paid' && o.refundAt !== null && s.now >= o.refundAt) {
       o.state = 'refunded'
+      const l = s.listings.find(x => x.id === o.listingId)
+      if (l?.got !== undefined) l.got -= o.price
       charge(ctx, o.price, `Refund to ${o.buyer}`)
       review(ctx, o, 1, MEET.reviews.bad)
       remember(ctx, { kind: 'refunded', name: o.buyer, typeId: o.typeId })

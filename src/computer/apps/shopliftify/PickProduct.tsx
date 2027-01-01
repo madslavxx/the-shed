@@ -23,6 +23,7 @@ export function PickProduct({ ctx, deps, store, act }: PageProps) {
     if (productId === store.productId) return
     if (act({ type: 'editStore', change: { productId } }).ok) { setPrice(''); setProblem('') }
   }
+  const own = store.productId ? s.items.filter(i => i.typeId === store.productId && i.where.at !== 'curb').length : 0
   return (
     <div class="products">
       <h2>What you sell</h2>
@@ -36,12 +37,13 @@ export function PickProduct({ ctx, deps, store, act }: PageProps) {
               <button class="main">Use this price</button>
             </form>
             {problem ? <p class="problem" role="alert">{problem}</p>
-              : typed !== null ? <p class={each < 0 ? 'bad' : ''}>The factory takes {money(cost)}. You {each < 0 ? 'lose' : 'make'} {money(Math.abs(each))} on each one.{editing && ` Strangers still pay ${money(store.price)}.`}</p>
+              : typed !== null ? <p class={each < 0 ? 'bad' : ''}>The factory takes {money(cost)}. {each < 0 ? `You lose ${money(-each)} on each one.` : `You keep ${money(each)} from each one, before ads.`}{editing && ` Strangers still pay ${money(store.price)}.`}</p>
                 : <p>Nobody can buy it until you set a price.</p>}
           </div>
         </div>
       )}
-      <p>You never touch it. It goes from the factory to a stranger. {store.productId ? 'Changing product does not change orders you already have.' : 'Pick one.'}</p>
+      <p>You do not need to have any. Somebody orders, and the factory sends it to them. {store.productId ? 'Changing product does not change orders you already have.' : 'Pick one.'}</p>
+      {own > 0 && <p>You have {own} of these yourself. The store does not use {own === 1 ? 'it. Sell it' : 'them. Sell them'} on jijiji.</p>}
       <ul class="picks">
         {PRODUCTS.map(p => (
           <li key={p.id}>

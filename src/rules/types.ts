@@ -39,6 +39,9 @@ export interface Listing {
   ships: boolean
   /** When it sells, the same ad goes up for the next one like it. */
   again: boolean
+  /** Once sold for money: what you were left with after postage, and what it had cost you. */
+  got?: Cents
+  cost?: Cents
 }
 
 export interface Buyer {
@@ -145,6 +148,9 @@ export interface Delivery {
 /** An open carton on the shed floor. What is in it says so itself. */
 export interface Crate { id: string; productId: string; x: number; z: number; yaw: number }
 
+/** Where the store's money came from and went. `before` is everything from before these were kept. */
+export interface Totals { sales: Cents; factory: Cents; ads: Cents; fees: Cents; back: Cents; before: Cents }
+
 /** Your Shoplift-ify store. Kept after it closes, in case you have not learned. */
 export interface Store {
   open: boolean
@@ -159,6 +165,8 @@ export interface Store {
   price: Cents
   /** Bought today, or still running. */
   ads: { at: number; spent: Cents }[]
+  /** Missing in stores from before the books were kept. */
+  totals?: Totals
   /** Since it first opened, after ads, fees and refunds. */
   made: Cents
   days: { day: number; visitors: number; orders: number; ads: Cents; made: Cents }[]

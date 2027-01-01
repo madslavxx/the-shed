@@ -119,3 +119,8 @@ it('has a slightly different sale on each thing, the same on its own page, and t
   expect(new Set(off).size).toBeGreaterThanOrEqual(10); off.slice(1).forEach((n, i) => expect(n).not.toBe(off[i]))
   await click(new RegExp(PRODUCTS[3]!.listedAs)); expect(root.querySelector('.ax .cost')!.textContent).toContain(`${off[3]}% off`)
 })
+it('says what a box is for, and that a store does not need one', async () => {
+  const { s, game } = start(); await click(new RegExp(PRODUCTS[0]!.listedAs)); expect(text()).toContain('It comes to your shed. You sell it yourself, on jijiji.'); expect(text()).not.toContain('Shoplift-ify')
+  s.flags.openedBox = true; s.stats.earned = 15_000; game.dispatch({ type: 'flag', name: 'x' }); await flush(); expect(text()).toContain('A Shoplift-ify store does not need any.')
+  await click('Add to cart'); await click('Go to cart'); expect(text()).toContain('You sell it yourself, on jijiji.')
+})

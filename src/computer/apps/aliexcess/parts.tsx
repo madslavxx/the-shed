@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { PRODUCTS } from '../../../content/products'
 import type { Cents } from '../../../rules/types'
+import { storeUnlocked } from '../../../rules/store'
 import type { CartLine } from '../../../rules/supplier'
 import type { AppContext } from '../../registry'
 
@@ -32,4 +33,6 @@ export const Shot = ({ deps, id, name }: { deps: AliDeps; id: string; name: stri
   const image = deps.pictureOf(id)
   return <span class="shot">{image && <img src={image} alt={name} draggable={false} />}</span>
 }
+/** The two businesses are easy to mix up. */
+export const WhatItIsFor = ({ ctx }: { ctx: AppContext }) => <p class="for">It comes to your shed. You sell it yourself, on jijiji.{storeUnlocked(ctx.game.state) && ' A Shoplift-ify store does not need any.'}</p>
 export const pieces = (n: number) => (n === 1 ? '1 piece' : `${n} pieces`)

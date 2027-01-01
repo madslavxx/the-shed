@@ -85,10 +85,10 @@ it('Net Worth shows what you owe, the fridge list, the next rent and money on it
   game.dispatch({ type: 'flag', name: 'x' }); await flush()
   expect(text()).toContain('Owed to your parents'); expect(text()).toContain('$40'); expect(text()).toContain('Shed rent, week 1'); expect(text()).toContain('On its way'); expect(text()).toContain('$20')
 })
-it('Net Worth keeps store money apart until it is paid, and shows what the store has lost', async () => {
+it('Net Worth keeps store money apart until it is paid, and shows how the store is doing with it', async () => {
   const game = new Game(newGame(1)); const s = game.state as import('../../src/rules/types').GameState
   start(netWorthApp, game); expect(text()).not.toContain('store')
   s.sales.push({ id: 'a', productId: 'frog', customer: 'Q', price: 3000, cost: 800, at: 0, state: 'pending', trouble: null })
   s.store = { open: true, paidUntil: 1e6, name: 'Calm Frog', theme: 'calm', headline: '', claims: [], productId: 'frog', price: 3000, ads: [], made: -5400, days: [], reviews: [] }
-  game.dispatch({ type: 'flag', name: 'x' }); await flush(); expect(text()).toContain('-$54'); expect(text()).toContain('$22 more tomorrow at 6:00 AM'); expect(root.querySelector('h1')!.textContent).toBe('$43.17')
+  game.dispatch({ type: 'flag', name: 'x' }); await flush(); expect(text()).toContain('The store so far-$32'); expect(text()).toContain('$22 more tomorrow at 6:00 AM'); expect(root.querySelector('h1')!.textContent).toBe('$43.17')
 })

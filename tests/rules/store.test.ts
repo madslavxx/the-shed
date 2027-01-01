@@ -2,8 +2,9 @@ import { expect, it } from 'vitest'
 import { itemType } from '../../src/content/itemTypes'
 import { CLAIMS, CUSTOMERS, STORE_NAMES, THEMES } from '../../src/content/storeLines'
 import { PRODUCTS } from '../../src/content/products'
+import { openComplaints } from '../../src/rules/complaints'
 import { decode, encode } from '../../src/rules/save'
-import { adsLeftToday, adsRunning, conversion, pendingPay, storeStars, storeUnlocked } from '../../src/rules/store'
+import { adsLeftToday, adsRunning, conversion, pendingPay, storeStars, storeUnlocked, totalsOf } from '../../src/rules/store'
 import { popularity, unitCost } from '../../src/rules/supplier'
 import type { GameState, Sale, Store } from '../../src/rules/types'
 import { netWorth } from '../../src/rules/worth'
@@ -110,3 +111,11 @@ it('has 5 themes, 8 claims with small print, 60 customers and lines that fit', (
   for (const c of CLAIMS) { expect(c.text.endsWith('*')).toBe(true); expect(c.smallPrint.startsWith('*')).toBe(true); for (const v of [c.pull, c.risk]) { expect(v).toBeGreaterThanOrEqual(0.5); expect(v).toBeLessThanOrEqual(1.5) } }
   expect(PRODUCTS).toHaveLength(20)
 })
+it('keeps books that always add up to what it made', () => {
+  const { s, g } = ready(3, { ads: [] }, 40_000); s.rentsTaken = 99; const check = () => { const t = totalsOf(s.store!); expect(t.sales - t.factory - t.ads - t.fees - t.back + t.before).toBe(s.store!.made) }
+  s.store!.totals = undefined; s.store!.made = -1234; check(); let n = 0
+  for (let d = 0; d < 9; d++) { s.now = Math.floor(s.now / DAY) * DAY + 700; g.dispatch({ type: 'buyAds', amount: 2000 }); g.advance(DAY); for (const x of openComplaints(s)) g.dispatch({ type: 'answerComplaint', saleId: x.id, move: (['refund', 'discount', 'apologise'] as const)[n++ % 3]! }); check() }
+  const t = totalsOf(s.store!); for (const k of ['sales', 'factory', 'ads', 'fees', 'back'] as const) expect(t[k], k).toBeGreaterThan(0); expect(t.before).toBe(-1234)
+  const back = decode(encode(s)); expect(back.ok && back.state.store).toEqual(s.store)
+})
+it('refuses books that are not numbers', () => { const { s } = ready(); (s.store as unknown as { totals: unknown }).totals = { sales: 'lots' }; expect(decode(encode(s)).ok).toBe(false) })

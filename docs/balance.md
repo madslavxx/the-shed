@@ -88,3 +88,14 @@ What changed, after a review found that ticking every claim was always best:
 The design says nobody should finish in under 40 real minutes. Over 400 games at these numbers one did, in 36: a store with every claim that sold out before anybody had time to complain. Getting rid of that would slow the game down for everybody else.
 
 For the sensible player about 35% of the profit comes from the store. The design asks for about 40%. The plan asked for 10 to 13 days and this lands on 15. Real minutes stay inside 60 to 90, and they win when the two disagree.
+
+## After playtest 3
+
+The player had $500 on day 10 and said $3,000 was a bit slow. Two slower simulated players were added to find out why, 30 games each:
+
+| Player | Worth after day 9 | From the store | Reached $3,000 | Real minutes |
+|---|---|---|---|---|
+| Casual: a slow first game that understands the store | $1507 | $1890 | 29 of 30 | 107 |
+| Lost: the same, but picks a product by taste, charges too much and never changes it | $727 | $-550 | 2 of 30 | 178 when the 30 days ran out |
+
+Most of the difference is understanding the store, so the store now explains itself and shows its books. No number was changed. A lower goal helps less: at $2,500 the lost player still fails 20 games of 30, while casual takes 97 minutes, sensible 71 and shrewd 58.

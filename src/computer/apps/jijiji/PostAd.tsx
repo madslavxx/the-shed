@@ -35,6 +35,8 @@ export function PostAd({ ctx, deps, go, draft: written, setDraft }: PageProps & 
   const postage = postageFor(type.id)
   const photo = deps.lastPhoto(item.id)
   const set = (change: Partial<Draft>) => setDraft({ ...draft, itemId: item.id, problem: '', ...change })
+  const typed = parsePrice(draft.price)
+  const gain = (typed ?? 0) - item.paid
   const submit = (e: Event) => {
     e.preventDefault()
     const price = parsePrice(draft.price)
@@ -67,6 +69,7 @@ export function PostAd({ ctx, deps, go, draft: written, setDraft }: PageProps & 
           <label>Title<input name="title" maxLength={60} value={draft.title ?? type.name} onInput={e => set({ title: e.currentTarget.value })} /></label>
           <label class="price">Price<span>$<input name="price" inputMode="decimal" autocomplete="off" value={draft.price} onInput={e => set({ price: e.currentTarget.value })} /></span></label>
           </div>
+          <p class="tip">{item.paid ? `You paid ${money(item.paid)} for this.` : 'You got this for nothing.'}{typed !== null && item.paid > 0 && ` At ${money(typed)} you ${gain < 0 ? 'lose' : 'make'} ${money(Math.abs(gain))}.`}</p>
           <fieldset>
             <legend>Description</legend>
             {TONES.map(([tone, label]) => (

@@ -7,7 +7,7 @@ import { shedSpace } from '../../../rules/items'
 import { money } from '../../../rules/money'
 import { cartTotal, isQuick, packPrice, packsFor, quickAt } from '../../../rules/supplier'
 import type { PackSize } from '../../../rules/types'
-import { type PageProps, pieces, Shot } from './parts'
+import { type PageProps, pieces, Shot, WhatItIsFor } from './parts'
 
 export function Cart({ ctx, deps, cart, setCart, go }: PageProps) {
   const [problem, setProblem] = useState('')
@@ -41,6 +41,7 @@ export function Cart({ ctx, deps, cart, setCart, go }: PageProps) {
         ))}
       </ul>
       <p>Each line is one box. {used ? `Your shed has ${max - used} of ${max} spaces free now.` : 'Your shed is empty now.'}</p>
+      <WhatItIsFor ctx={ctx} />
       {problem && <p class="problem" role="alert">{problem}</p>}
       <div class="pay"><span>You have {money(s.cash)}</span><b>Total {money(cartTotal(cart))}</b><button class="main" onClick={buy}>Buy it all now</button></div>
     </div>

@@ -10,9 +10,9 @@ const worthAt = (r: Run, day: number) => r.worth[day] ?? r.worth.at(-1)!
 const day = (r: Run) => r.day3000 ?? 99
 
 describe('simulated players with AliExcess and a store, 40 games each', () => {
-  let runs: Record<'careful' | 'sensible' | 'dropshipper' | 'greedyStore' | 'shrewd' | 'bold', Run[]>
+  let runs: Record<'careful' | 'sensible' | 'dropshipper' | 'greedyStore' | 'shrewd' | 'bold' | 'casual' | 'lost', Run[]>
   beforeAll(() => {
-    runs = { careful: play('careful', 25), sensible: play('sensible', 25), dropshipper: play('dropshipper', 25), greedyStore: play('greedyStore', 13), shrewd: play('shrewd', 25), bold: play('bold', 25) }
+    runs = { careful: play('careful', 25), sensible: play('sensible', 25), dropshipper: play('dropshipper', 25), greedyStore: play('greedyStore', 13), shrewd: play('shrewd', 25), bold: play('bold', 25), casual: play('casual', 30), lost: play('lost', 30) }
   }, 60_000)
 
   it('sensible: 60 to 90 real minutes to $3,000 with no debt, at least 90% of games, in 10 to 16 days', () => {
@@ -48,6 +48,13 @@ describe('simulated players with AliExcess and a store, 40 games each', () => {
   it('making every claim there is loses to making two, even at a fair price and answering everyone', () => {
     expect(mid(runs.bold.map(r => r.realMinutes))).toBeGreaterThan(mid(runs.shrewd.map(r => r.realMinutes)) * 1.1)
     expect(mid(runs.bold.map(r => worthAt(r, 12)))).toBeLessThan(mid(runs.shrewd.map(r => worthAt(r, 12))))
+  })
+  it('a slow first game gets there, as long as the store makes sense to them', () => {
+    expect(runs.casual.filter(r => r.day3000 !== null).length).toBeGreaterThanOrEqual(SEEDS * 0.85)
+    expect(mid(runs.casual.map(r => r.realMinutes))).toBeLessThanOrEqual(120)
+    // What playtest 3 looked like: $500 on day 10. The screens have to teach this, because the numbers will not save anybody.
+    expect(mid(runs.lost.map(r => r.fromStore))).toBeLessThan(0)
+    expect(mid(runs.lost.map(r => worthAt(r, 9)))).toBeLessThan(mid(runs.casual.map(r => worthAt(r, 9))) * 0.7)
   })
   // SHOW2=somewhere.txt writes the table for docs/balance.md.
   it.runIf(process.env.SHOW2)('writes a summary', () => {

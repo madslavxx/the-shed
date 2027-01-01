@@ -3,9 +3,29 @@ import { T } from '../../../content/tuning'
 import { clockOf, DAY, whenLabel } from '../../../rules/clock'
 import { openComplaints } from '../../../rules/complaints'
 import { money } from '../../../rules/money'
-import { pendingPay, storeStatus } from '../../../rules/store'
+import { pendingPay, soFar, storeStatus, totalsOf } from '../../../rules/store'
 import type { GameState, Store } from '../../../rules/types'
+import { HowItWorks } from './HowItWorks'
 import type { PageProps, View } from './parts'
+
+/** Where the money went, in the order it went. Adds up to what the top of the page says. */
+function Books({ s, store }: { s: Readonly<GameState>; store: Store }) {
+  const t = totalsOf(store)
+  const waiting = s.sales.filter(x => x.state === 'pending')
+  const rows: [string, number][] = [
+    ['Strangers paid', t.sales + waiting.reduce((sum, x) => sum + x.price, 0)], ['The factory took', -t.factory - waiting.reduce((sum, x) => sum + x.cost, 0)],
+    ['Ads', -t.ads], ['Weekly fees', -t.fees], ['Money back to unhappy people', -t.back], ['Before these books', t.before],
+  ]
+  return (
+    <table class="went">
+      <caption>Where the money went</caption>
+      <tbody>
+        {rows.filter(([, n]) => n).map(([what, n]) => <tr key={what}><th scope="row">{what}</th><td>{money(n)}</td></tr>)}
+        <tr class="all"><th scope="row">All in</th><td>{money(soFar(s))}</td></tr>
+      </tbody>
+    </table>
+  )
+}
 
 /** Orders for each of the last two weeks, with the quiet days filled in. */
 function Graph({ s, store }: { s: Readonly<GameState>; store: Store }) {
@@ -28,7 +48,9 @@ function Graph({ s, store }: { s: Readonly<GameState>; store: Store }) {
 export function Home({ ctx, store, go, act }: PageProps) {
   const [sure, setSure] = useState(false)
   const [problem, setProblem] = useState('')
+  const [asked, setAsked] = useState(false)
   const s = ctx.game.state
+  const total = soFar(s)
   const pay = pendingPay(s)
   const upset = openComplaints(s).length
   const steps: [boolean, View, string][] = [
@@ -37,13 +59,15 @@ export function Home({ ctx, store, go, act }: PageProps) {
   return (
     <div class="home">
       <h2>{store.name}</h2>
+      {asked || !s.flags.storeTaught ? <HowItWorks done={() => { setAsked(false); act({ type: 'flag', name: 'storeTaught' }) }} /> : <p><button class="link" onClick={() => setAsked(true)}>How does this work?</button></p>}
       <p class="status">{storeStatus(s)}</p>
       {upset > 0 && <p><button class="main" onClick={() => go('orders')}>{upset === 1 ? '1 person is unhappy' : `${upset} people are unhappy`}</button></p>}
       {steps.some(([done]) => !done) && <ol class="steps">{steps.map(([done, view, what]) => <li key={what} class={done ? 'done' : ''}><button onClick={() => go(view)}>{what}</button></li>)}</ol>}
       <dl>
         <div><dt>Waiting to be paid</dt><dd>{money(pay.amount)}</dd>{pay.amount !== 0 && <small>{pay.amount > 0 ? 'Yours' : 'Taken from you'} {whenLabel(s.now, pay.at)}</small>}</div>
-        <div><dt>{store.made < 0 ? 'Lost since you opened' : 'Made since you opened'}</dt><dd>{money(Math.abs(store.made))}</dd><small>After ads, fees and refunds</small></div>
+        <div class={total < 0 ? 'behind' : ''}><dt>Since you opened</dt><dd>{total === 0 ? 'You are even' : `You are ${money(Math.abs(total))} ${total < 0 ? 'behind' : 'ahead'}`}</dd><small>After everything{pay.amount !== 0 && ', with the money on its way'}</small></div>
       </dl>
+      <Books s={s} store={store} />
       <Graph s={s} store={store} />
       {problem && <p class="problem" role="alert">{problem}</p>}
       {!store.open ? <button class="main" onClick={() => { const r = act({ type: 'openStore' }); setSure(false); setProblem(r.ok ? '' : r.reason) }}>Open it again for {money(T.STORE_FEE_WEEK)}</button>

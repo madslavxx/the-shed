@@ -39,7 +39,7 @@ describe('posting it', () => {
     const x = ordered(); expect(x.g.dispatch({ type: 'ship', orderId: x.o.id })).toMatchObject({ ok: false, reason: 'Go and get it first.' })
     x.s.cash = 1399; expect(send(x)).toMatchObject({ ok: false, reason: expect.stringContaining('$14') }); x.s.cash = 1400
     const now = x.s.now; x.s.now = now - 400; expect(send(x).ok).toBe(false); x.s.now = now
-    expect(send(x).ok).toBe(true); expect(x.s.cash).toBe(0); expect(x.s.items).not.toContain(x.item); expect(x.s.listings[0]!.status).toBe('sold')
+    x.item.paid = 50; expect(send(x).ok).toBe(true); expect(x.s.listings[0]).toMatchObject({ got: 100, cost: 50 }); expect(x.s.cash).toBe(0); expect(x.s.items).not.toContain(x.item); expect(x.s.listings[0]!.status).toBe('sold')
     expect(send(x).ok).toBe(false)
   })
   it('pays two days after posting, awake or asleep, exactly once', () => {
@@ -60,7 +60,7 @@ describe('posting it', () => {
       const x = ordered({ seed, tone: 'lying', condition: 'junk' }); expect(x.o.lie).toBe(3); send(x); x.s.rentsTaken = 99
       x.s.now = x.o.payAt! - 1; x.g.advance(1); expect(x.o.state).toBe('paid'); if (x.o.refundAt === null) continue
       caught++; x.s.cash = 500; x.s.owed = 0; x.s.now = x.o.refundAt - 1; x.g.advance(1)
-      expect(x.o.state).toBe('refunded'); expect(x.s).toMatchObject({ cash: 0, owed: 1000 }); expect(x.s.reviews.at(-1)!.stars).toBe(1); expect(x.s.deeds.at(-1)!.kind).toBe('refunded')
+      expect(x.o.state).toBe('refunded'); expect(x.s.listings.find(l => l.id === x.o.listingId)!.got).toBe(-x.o.postage); expect(x.s).toMatchObject({ cash: 0, owed: 1000 }); expect(x.s.reviews.at(-1)!.stars).toBe(1); expect(x.s.deeds.at(-1)!.kind).toBe('refunded')
       x.g.advance(100); expect(x.s.owed).toBe(1000)
     }
     expect(caught / 60).toBeGreaterThan(0.75)

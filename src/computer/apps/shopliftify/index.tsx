@@ -23,7 +23,7 @@ function Welcome({ ctx }: { ctx: AppContext }) {
   return (
     <div class="sf welcome">
       <h1>Sell things you have never seen to people you will never meet.</h1>
-      <p>You pick a product and write a page. The factory does the rest, or something like the rest. {money(T.STORE_FEE_WEEK)} a week, starting now. Close it whenever you like.</p>
+      <p>No stock, no boxes, no shed. You pick a product and write a page. The factory sends it, or something like it. {money(T.STORE_FEE_WEEK)} a week, starting now. Close it whenever you like.</p>
       <button class="main" onClick={() => { const r = ctx.game.dispatch({ type: 'openStore' }); setProblem(r.ok ? '' : r.reason) }}>Open my store for {money(T.STORE_FEE_WEEK)}</button>
       {problem && <p class="problem" role="alert">{problem}</p>}
     </div>

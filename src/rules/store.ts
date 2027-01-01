@@ -7,7 +7,7 @@ import { troubleFor } from './complaints'
 import { charge, spend, takeIn, tooDear } from './debt'
 import { money } from './money'
 import { buzz, popularity, unitCost } from './supplier'
-import { type Action, type Cents, type Ctx, type GameState, no, OK, type Result, type Review, type Store } from './types'
+import { type Action, type Cents, type Ctx, type GameState, no, OK, type Result, type Review, type Store, type Totals } from './types'
 
 const WEEK = 7 * DAY
 
@@ -55,7 +55,7 @@ export function storeStatus(s: Readonly<GameState>): string {
   if (!store.price) return 'Nobody can buy it until you set a price.'
   const until = adsRunning(s)
   if (!until) return store.ads.length || store.days.some(d => d.ads > 0) ? 'Your ads have finished, so nobody is coming.' : 'Nobody knows you exist. Ads fix that.'
-  if (buzz(s, store.productId) === 'quiet') return 'Nobody is thinking about this product this week. They have moved on.'
+  if (buzz(s, store.productId) === 'quiet') return 'Nobody is thinking about this product this week. They have moved on. So could you: pick something people are asking about.'
   // Only what anybody could see for themselves. Going by the true value would give it away.
   const books = store.days.at(-1)
   if (books?.day === clockOf(s.now).day && books.visitors >= 80 && !books.orders) return `${books.visitors} people came today and nobody bought. It could be the price.`
@@ -74,11 +74,17 @@ function today(s: GameState, store: Store): Books {
   store.days = [...store.days, fresh].slice(-14)
   return fresh
 }
-/** Notes what the store made or lost. The money itself moves through debt.ts. */
-export function book(s: GameState, amount: Cents): void {
+export const totalsOf = (store: Readonly<Store>): Totals => store.totals ?? { sales: 0, factory: 0, ads: 0, fees: 0, back: 0, before: store.made }
+/** What the store has made, with the orders that are paid in the morning. Ads are paid for first, so without those a good day looks like a bad one. */
+export const soFar = (s: Readonly<GameState>): Cents => (s.store?.made ?? 0) + pendingPay(s).amount
+/** Notes what the store took in or paid out. The money itself moves through debt.ts. */
+export function book(s: GameState, amount: Cents, what: Exclude<keyof Totals, 'before'>): void {
   if (!s.store || !amount) return
-  s.store.made += amount
-  today(s, s.store).made += amount
+  const totals = totalsOf(s.store)
+  s.store.totals = { ...totals, [what]: totals[what] + amount }
+  const change = what === 'sales' ? amount : -amount
+  s.store.made += change
+  today(s, s.store).made += change
 }
 export function leaveReview({ s, rng }: Pick<Ctx, 's' | 'rng'>, stars: Review['stars'], lines: readonly string[]): void {
   if (s.store) s.store.reviews = [...s.store.reviews, { stars, text: rng.pick(lines), at: s.now }].slice(-50)
@@ -97,7 +103,7 @@ export function openStore({ s, rng }: Ctx): Result {
       productId: null, price: 0, ads: [], made: 0, days: [], reviews: [],
     }
   }
-  book(s, -T.STORE_FEE_WEEK)
+  book(s, T.STORE_FEE_WEEK, 'fees')
   return OK
 }
 
@@ -139,7 +145,7 @@ export function buyAds({ s }: Ctx, { amount }: Extract<Action, { type: 'buyAds' 
   if (!spend(s, amount)) return tooDear(s, amount)
   store.ads = [...store.ads, { at: s.now, spent: amount }]
   today(s, store).ads += amount
-  book(s, -amount)
+  book(s, amount, 'ads')
   return OK
 }
 
@@ -176,7 +182,8 @@ function payOut(ctx: Ctx): void {
     }
     if (amount > 0) takeIn(ctx, amount)
     else if (amount < 0) charge(ctx, -amount, `${s.store?.name ?? 'The store'}, sold for less than it cost`, true)
-    book(s, amount)
+    book(s, due.reduce((sum, x) => sum + x.price, 0), 'sales')
+    book(s, due.reduce((sum, x) => sum + x.cost, 0), 'factory')
     emit({ type: 'storePaid', amount })
   }
   const old = s.now - 5 * DAY
@@ -191,7 +198,7 @@ export function storeMinute(ctx: Ctx): void {
   while (s.now >= store.paidUntil) {
     store.paidUntil += WEEK
     charge(ctx, T.STORE_FEE_WEEK, `${store.name}, weekly fee`, true)
-    book(s, -T.STORE_FEE_WEEK)
+    book(s, T.STORE_FEE_WEEK, 'fees')
   }
   if (s.now % 10 === 0) visitors(ctx, store)
   if (store.ads.length) store.ads = store.ads.filter(a => a.at + T.ADS_RUN > s.now || waking(a.at) === waking(s.now))

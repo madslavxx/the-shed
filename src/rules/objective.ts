@@ -6,6 +6,7 @@ import { DAY, whenLabel } from './clock'
 import { canRentApartment } from './debt'
 import { dealOf } from './meetups'
 import { openComplaints } from './complaints'
+import { isBulk } from './market'
 import { money } from './money'
 import { storeUnlocked } from './store'
 import { isOpen, momIsUp } from './shops'
@@ -40,6 +41,8 @@ function nextErrand(s: Readonly<GameState>): Goal {
   const upset = openComplaints(s)[0]
   if (upset && upset.trouble.until <= today) return { text: `Answer ${upset.customer} by ${whenLabel(s.now, upset.trouble.until)}`, at: null }
   if (!s.flags.openedBox && s.deliveries.some(d => d.state === 'outside')) return { text: 'Open the box outside the shed', at: { x: DOORSTEP[0]!.x, z: DOORSTEP[0]!.z } }
+  // One is a sample. Several are for selling, and nothing else says where.
+  if (!s.flags.listedBox && s.items.some((a, i) => a.where.at !== 'curb' && isBulk(a.typeId) && s.items.some((b, j) => j > i && b.typeId === a.typeId))) return { text: 'Sell what came in the box on jijiji', at: null }
   if (!s.flags.sawThrift && shops) return { text: 'See what the thrift store has', at: PLACES.thrift }
   if (s.owed && s.cash && momIsUp(s.now)) return { text: `Pay your parents ${money(s.owed)}`, at: FRONT_DOOR }
   if (!s.flags.sawStore && storeUnlocked(s)) return { text: 'Look at Shoplift-ify on the computer', at: null }

@@ -23,8 +23,10 @@ import { buzz, type CartLine, packPrice, reviewsFor } from '../../src/rules/supp
  * sensible: careful, plus AliExcess and a store run from what is on screen. dropshipper: everything goes into the store once there is one.
  * shrewd: a dropshipper who picks what is dear and well reviewed. bold: the same, making every claim there is. Both answer everyone.
  * greedyStore: sensible about everything except the store, which makes every claim, charges a lot and answers nobody.
+ * casual: somebody's first game. Sensible, but slow at the computer, with a few things on the go at once and no eye for a bargain.
+ * lost: the same, but never works the store out. Picks what it likes, charges too much, and leaves it running.
  */
-export type Strategy = 'careful' | 'liar' | 'curb' | 'idle' | 'sensible' | 'dropshipper' | 'greedyStore' | 'shrewd' | 'bold'
+export type Strategy = 'casual' | 'lost' | 'careful' | 'liar' | 'curb' | 'idle' | 'sensible' | 'dropshipper' | 'greedyStore' | 'shrewd' | 'bold'
 export interface Run {
   day3000: number | null; realMinutes: number; cash: number; owed: number; stuck: boolean
   /** Net worth at the end of each day, and what was sold. */
@@ -35,15 +37,16 @@ export interface Run {
 
 /** Metres per game minute: 3, 6.4 and 1.5 a second, at three game minutes a second. */
 const SPEED = { walk: 3 / T.GAME_MINUTES_PER_SECOND, bike: 6.4 / T.GAME_MINUTES_PER_SECOND, bulky: 1.5 / T.GAME_MINUTES_PER_SECOND }
-const TALK_SECONDS = 10
-/** Game minutes at the computer: a photo and an ad, and one message. */
-const POST = 45
-const MESSAGE = 6
+/** Real seconds in each conversation, then game minutes at the computer: a photo and an ad, and one message. */
+const PACE = { usual: { talk: 10, post: 45, message: 6, idle: 10, room: 12 }, casual: { talk: 20, post: 120, message: 20, idle: 60, room: 4 } }
 const HOME: P2 = PLACES.shed
 
 export function simulate(strategy: Strategy, seed: number, days: number): Run {
   const s = newGame(seed)
   const g = new Game(s)
+  const lost = strategy === 'lost'
+  const casual = strategy === 'casual' || lost
+  const { talk: TALK_SECONDS, post: POST, message: MESSAGE, idle: IDLE, room: ROOM } = PACE[casual ? 'casual' : 'usual']
   let at: P2 = HOME
   let awake = 0
   let talks = 0
@@ -178,7 +181,7 @@ export function simulate(strategy: Strategy, seed: number, days: number): Run {
   const worthwhile = () => Math.max(800, Math.min(3000, s.cash * 0.04))
   const stock = () => s.items.filter(i => i.where.at !== 'curb' && i.where.at !== 'crate').length
   const sharp = strategy === 'shrewd' || strategy === 'bold'
-  const online = strategy === 'sensible' || strategy === 'dropshipper' || strategy === 'greedyStore' || sharp
+  const online = strategy === 'sensible' || casual || strategy === 'dropshipper' || strategy === 'greedyStore' || sharp
   const allIn = () => (strategy === 'dropshipper' || sharp) && !!s.store
   const buys = strategy === 'careful' || strategy === 'liar' || online
 
@@ -215,6 +218,12 @@ export function simulate(strategy: Strategy, seed: number, days: number): Run {
     if (!s.store) { if (storeUnlocked(s) && s.cash > 12_000) { g.dispatch({ type: 'openStore' }); pass(20) } return }
     if (!GREEDY) for (const x of openComplaints(s)) { g.dispatch({ type: 'answerComplaint', saleId: x.id, move: /[A-Z]{3,}|!/.test(x.trouble.text) ? 'refund' : 'discount' }); pass(MESSAGE) }
     const store = s.store
+    if (lost) {
+      if (!store.productId) { const id = PRODUCTS[seed % PRODUCTS.length]!.id; g.dispatch({ type: 'editStore', change: { productId: id, price: Math.round((rate(id) * 1.25) / 100) * 100 } }); pass(POST) }
+      const amount = Math.min(adsLeftToday(s), Math.max(500, Math.floor((s.cash * 0.1) / 500) * 500))
+      if (!adsRunning(s) && g.dispatch({ type: 'buyAds', amount }).ok) pass(MESSAGE)
+      return
+    }
     const now = store.productId ? buzz(s, store.productId) : 'quiet'
     if (now !== 'everywhere' && now !== 'rising') {
       const next = PRODUCTS.map(p => p.id).filter(id => { const b = buzz(s, id); return b === 'rising' || b === 'everywhere' }).sort((a, b) => trust(b) - trust(a) || rate(b) - rate(a))
@@ -244,7 +253,7 @@ export function simulate(strategy: Strategy, seed: number, days: number): Run {
     const bargains = sellerAds(s).filter(a => today.has(a.typeId)).map(a => ({ a, worth: worthOf(a.typeId, a.claims) }))
       .filter(({ a, worth }) => a.price <= worth * 0.95 && worth - a.price * 0.8 > (itemType(a.typeId).size === 'bulky' ? 4000 : worthwhile())).sort((x, y) => (y.worth - y.a.price) - (x.worth - x.a.price))
     for (const { a } of bargains) {
-      if (a.price > free * 0.8 || stock() + s.purchases.filter(p => p.state === 'agreed' || p.state === 'open').length >= 12) continue
+      if (a.price > free * 0.8 || stock() + s.purchases.filter(p => p.state === 'agreed' || p.state === 'open').length >= ROOM) continue
       if (!g.dispatch({ type: 'askSeller', key: a.key, offer: Math.round((a.price * 0.78) / 100) * 100 || 100 }).ok) break
       free -= a.price
       pass(MESSAGE)
@@ -252,7 +261,7 @@ export function simulate(strategy: Strategy, seed: number, days: number): Run {
   }
   const checkCurb = (from: number, to: number) => {
     for (const i of [...s.items]) {
-      if (i.where.at !== 'curb' || i.where.spot < from || i.where.spot >= to || stock() >= 12 || (buys && worthOf(i.typeId, i.condition) < worthwhile())) continue
+      if (i.where.at !== 'curb' || i.where.spot < from || i.where.spot >= to || stock() >= ROOM || (buys && worthOf(i.typeId, i.condition) < worthwhile())) continue
       go(CURBS[i.where.spot]!)
       g.dispatch({ type: 'pickUp', itemId: i.id })
       go(HOME)
@@ -278,7 +287,7 @@ export function simulate(strategy: Strategy, seed: number, days: number): Run {
   const errands = () => {
     const parcels = s.orders.filter(o => o.state === 'ordered')
     const pickups = s.purchases.some(p => p.state === 'agreed' && p.offer <= s.cash)
-    const bargains = buys && !allIn() && !(pickups && thriftDay === day() && at === HOME) && !!s.flags.firstSale && s.cash > 1500 && (thriftDay !== day() || leftSome) && stock() < 12 && !(onBike() && at !== HOME)
+    const bargains = buys && !allIn() && !(pickups && thriftDay === day() && at === HOME) && !!s.flags.firstSale && s.cash > 1500 && (thriftDay !== day() || leftSome) && stock() < ROOM && !(onBike() && at !== HOME)
     if (!isOpen(s.now) || s.now % DAY > T.OPEN_UNTIL - 100 || (!parcels.length && !bargains && !pickups)) return false
     if (parcels.length) {
       if (at === HOME) for (const o of parcels) load(o.itemId)
@@ -293,7 +302,7 @@ export function simulate(strategy: Strategy, seed: number, days: number): Run {
       s.thrift.map((t, index) => ({ t, index, gain: worthOf(t.typeId, t.condition) - t.price }))
         .filter(x => x.gain > x.t.price * 0.4 && !x.t.sold && x.gain > (size(x.t) === 'bulky' ? 6000 : worthwhile())).sort((a, b) => b.gain - a.gain)
         .forEach(({ t, index }) => {
-          if (t.price > s.cash * 0.8 || stock() >= 12) return
+          if (t.price > s.cash * 0.8 || stock() >= ROOM) return
           if (hands() || (size(t) !== 'small' && onBike())) { leftSome = true; return }
           if (g.dispatch({ type: 'buyThrift', index }).ok && size(t) === 'medium') g.dispatch({ type: 'strap' })
           pass(3)
@@ -345,7 +354,7 @@ export function simulate(strategy: Strategy, seed: number, days: number): Run {
     if (!powerOff(s)) { openBoxes(); answerBuyers(); postAds(); shopOnline(); orderStock(); runStore() }
     const soon = nextMeet()
     if (!soon || soon.at - s.now > 200) { const before = s.now; if (errands() && s.now > before) continue }
-    pass(10)
+    pass(IDLE)
   }
   return { day3000, realMinutes: day3000 === null ? real() : realAt3000, cash: s.cash, owed: s.owed, stuck, worth: [...s.worth.map(w => w.total), netWorth(s).total], sold: s.stats.sold, stars: rating(s), everOwed, fromStore: s.store?.made ?? 0 }
 }

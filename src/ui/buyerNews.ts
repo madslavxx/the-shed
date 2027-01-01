@@ -6,6 +6,7 @@ import type { Game } from '../rules/game'
 import type { GameEvent } from '../rules/types'
 import { dealOf } from '../rules/meetups'
 import { money } from '../rules/money'
+import { soFar } from '../rules/store'
 
 /** Tells you about people coming to the shed. News from while you were asleep waits for `awake`. */
 export function createBuyerNews(game: Game, say: { tell(title: string, text: string): void; late(): void }) {
@@ -98,6 +99,7 @@ export function createBuyerNews(game: Game, say: { tell(title: string, text: str
         night.gone && `It cost you ${money(night.gone)}.`,
         night.short && `${money(night.short)} of that is on the fridge now.`,
         night.upset && `${people(night.upset, 'person', 'people')} wrote to complain.`,
+        (night.paid || night.gone) && soFar(game.state) && `You are ${money(Math.abs(soFar(game.state)))} ${soFar(game.state) < 0 ? 'behind' : 'ahead'} so far.`,
       ].filter(Boolean)
       if (said.length) say.tell(`${storeName()}, while you slept`, said.join(' '))
       forget()

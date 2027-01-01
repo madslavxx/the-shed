@@ -252,3 +252,13 @@ it('tells two conditions of the same thing apart', () => {
   root = document.body.appendChild(document.createElement('div')); const os = createDesktop(root, [createJijiji({ lastPhoto: () => null, pictureOf: () => '' })], new Game(s)); os.setVisible(true); os.open('jijiji', { view: 'post' })
   expect([...root.querySelectorAll('.jj select option')].map(o => o.textContent)).toEqual(['Pocket fan, good', 'Pocket fan, worn'])
 })
+it('says what a thing cost you and what you would make while you price it', async () => {
+  const { things } = start({ view: 'post' }); expect(text()).toContain('You got this for nothing.'); root.remove()
+  const two = start({ view: 'post' }); two.things[0]!.paid = 420; two.game.dispatch({ type: 'flag', name: 'x' }); await flush(); expect(things).toHaveLength(1); expect(text()).toContain('You paid $4.20 for this.')
+  await type('price', '12'); expect(text()).toContain('You paid $4.20 for this. At $12 you make $7.80.'); await type('price', '3'); expect(text()).toContain('At $3 you lose $1.20.')
+})
+it('says what you made on things you have sold', () => {
+  const { s, game } = start({ view: 'mine', items: ['lamp', 'lamp', 'lamp'] }); const ad = (n: number, over: object) => { game.dispatch(post(s.items[n]!.id, 1200)); Object.assign(s.listings.at(-1)!, { status: 'sold', ...over }) }
+  ad(0, { got: 1000, cost: 420 }); ad(1, { got: 300, cost: 420 }); ad(2, {}); game.dispatch({ type: 'flag', name: 'x' })
+  return flush().then(() => { expect(text()).toContain('You got $10 and it cost you $4.20, so you made $5.80.'); expect(text()).toContain('You got $3 and it cost you $4.20, so you lost $1.20.'); expect(text().match(/You got/g)).toHaveLength(2) })
+})

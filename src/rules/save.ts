@@ -19,6 +19,7 @@ const share: Check = v => num(v) && (v as number) >= 0
 const text: Check = v => typeof v === 'string'
 const flag: Check = v => typeof v === 'boolean'
 const oneOf = (...options: unknown[]): Check => v => options.includes(v)
+const maybe = (c: Check): Check => v => v === undefined || c(v)
 const orNull = (c: Check): Check => v => v === null || c(v)
 const below = (n: number): Check => v => count(v) && (v as number) < n
 const list = (c: Check, min = 0): Check => v => Array.isArray(v) && v.length >= min && v.every(c)
@@ -44,7 +45,7 @@ const state = shape({
   items: list(shape({ id: text, typeId, condition, paid: count, where, since: whole, caught: count })),
   listings: list(shape({
     id: text, itemId: text, photo: orNull(text), photoScore: share, tone: oneOf('honest', 'hyped', 'lying'), title: text,
-    price: count, postedAt: count, status: oneOf('live', 'agreed', 'sold', 'removed'), ships: flag, again: flag,
+    price: count, postedAt: count, status: oneOf('live', 'agreed', 'sold', 'removed'), ships: flag, again: flag, got: maybe(whole), cost: maybe(count),
   })),
   threads: list(shape({
     id: text, listingId: text, offer: count, agreed: orNull(count), slots: list(count), unread: flag,
@@ -85,6 +86,7 @@ const state = shape({
   store: orNull(shape({
     open: flag, paidUntil: count, name: text, theme: text, headline: text, claims: list(text), productId: orNull(productId), price: count,
     ads: list(shape({ at: count, spent: count })), made: whole,
+    totals: maybe(shape({ sales: count, factory: count, ads: count, fees: count, back: count, before: whole })),
     days: list(shape({ day: count, visitors: count, orders: count, ads: count, made: whole })), reviews,
   })),
   sales: list(shape({

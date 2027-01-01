@@ -4,7 +4,7 @@ import { product } from '../../../content/products'
 import { money } from '../../../rules/money'
 import { packPrice, packsFor, reviewsFor, soldToday } from '../../../rules/supplier'
 import type { PackSize } from '../../../rules/types'
-import { Countdown, type PageProps, percentOff, Shot, wasPrice } from './parts'
+import { Countdown, type PageProps, percentOff, Shot, wasPrice, WhatItIsFor } from './parts'
 
 export function Product({ ctx, deps, cart, setCart, go, id }: PageProps & { id: string }) {
   const [count, setCount] = useState<PackSize>(1)
@@ -27,6 +27,7 @@ export function Product({ ctx, deps, cart, setCart, go, id }: PageProps & { id: 
               </button>
             ))}
           </div>
+          <WhatItIsFor ctx={ctx} />
           <div class="row">
             <button class="main" onClick={() => { setCart([...cart, { productId: id, count }]); setAdded(true) }}>Add to cart</button>
             {added && <span role="status">It is in the cart. <button class="link" onClick={() => go('cart')}>Go to cart</button></span>}

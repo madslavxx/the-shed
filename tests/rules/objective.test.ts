@@ -114,3 +114,8 @@ it('has Mom and Dad each mention the boxes and the store once', () => {
   g.advance(400); g.dispatch({ type: 'openStore' }); s.now += 3 * 1440; g.dispatch({ type: 'closeStore' }); g.dispatch({ type: 'openStore' }); const said = notesFor(s)
   for (const from of ['Mom', 'Dad']) for (const about of [/box|parcel/i, /store/i]) expect(said.filter(n => n.from === from && /^(box|store)/.test(n.flag) && about.test(n.text)), `${from} ${about}`).toHaveLength(1)
 })
+it('sends you to jijiji with your first box of several, until one is listed', () => {
+  const s = bare(); s.flags.sawThrift = s.flags.openedBox = s.flags.sawStore = true
+  const fan = give(s, 'fan', shed); expect(objective(s)).toMatch(/^Save/)
+  give(s, 'fan', shed); expect(objective(s)).toBe('Sell what came in the box on jijiji'); new Game(s).dispatch(post(fan.id, 1000)); expect(objective(s)).toMatch(/^Save/)
+})
