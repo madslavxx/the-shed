@@ -262,3 +262,13 @@ it('says what you made on things you have sold', () => {
   ad(0, { got: 1000, cost: 420 }); ad(1, { got: 300, cost: 420 }); ad(2, {}); game.dispatch({ type: 'flag', name: 'x' })
   return flush().then(() => { expect(text()).toContain('You got $10 and it cost you $4.20, so you made $5.80.'); expect(text()).toContain('You got $3 and it cost you $4.20, so you lost $1.20.'); expect(text().match(/You got/g)).toHaveLength(2) })
 })
+it('clears finished conversations from Messages, all at once or one at a time', async () => {
+  const { s, game } = start({ view: 'messages' }); game.dispatch(post(s.items[0]!.id, 2000))
+  const chat = (n: number, state: 'open' | 'dead') => ({ id: `t${n}`, listingId: s.listings[0]!.id, offer: 1500, agreed: null, slots: [], state, unread: false, pending: null, trade: null, messages: [{ from: 'them' as const, text: 'Hi', at: n }], buyer: { id: `b${n}`, name: `Person${n}`, kind: 'ordinary' as const, max: 2000, patience: 2, look: 1 } })
+  s.threads.push(chat(1, 'open')); game.dispatch({ type: 'flag', name: 'x' }); await flush(); const names = () => [...root.querySelectorAll('.jj nav b')].map(b => b.textContent)
+  expect(button(/^Clear/)).toBeUndefined(); await click(/Person1/); expect(button('Clear this conversation')).toBeUndefined()
+  s.threads.push(chat(2, 'dead'), chat(3, 'dead'), chat(4, 'dead')); game.dispatch({ type: 'flag', name: 'y' }); await flush(); expect(button('Clear 3 finished')).toBeDefined()
+  await click(/Person3/); await click('Clear this conversation'); expect(names()).toEqual(['Person4', 'Person2', 'Person1']); expect(root.querySelector('.jj .chat')).toBeNull()
+  await click(/Person1/); await click('Clear 2 finished'); expect(names()).toEqual(['Person1']); expect(root.querySelector('.jj .chat')!.textContent).toContain('Person1'); expect(button(/^Clear/)).toBeUndefined()
+  s.threads[0]!.state = 'dead'; game.dispatch({ type: 'flag', name: 'z' }); await flush(); await click('Clear 1 finished'); expect(text()).toContain('Your inbox is empty')
+})

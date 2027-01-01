@@ -66,6 +66,8 @@ export interface Thread {
   slots: number[]
   state: 'open' | 'scheduling' | 'booked' | 'dead'
   unread: boolean
+  /** Taken out of the inbox. */
+  cleared?: boolean
   /** When the buyer will answer what you last said, and what you said. */
   pending: { at: number; ask: Cents } | null
   /** What they offer instead of money. */
@@ -114,6 +116,8 @@ export interface Purchase {
   until: number | null
   pending: { at: number; offer: Cents } | null
   unread: boolean
+  /** Taken out of the inbox. */
+  cleared?: boolean
   state: 'open' | 'agreed' | 'collected' | 'walked' | 'dead'
 }
 
@@ -254,6 +258,8 @@ export type Action =
   | { type: 'reply'; threadId: string; move: 'accept' | 'hold' | 'ignore' | 'counter'; price?: Cents }
   | { type: 'chooseSlot'; threadId: string; at: number }
   | { type: 'read'; threadId: string }
+  /** All the finished conversations, or just one. */
+  | { type: 'clearChats'; id?: string }
   | { type: 'talk'; meetupId: string }
   | { type: 'answer'; meetupId: string; choice: 'accept' | 'refuse' | 'explain' | 'listen' }
   | { type: 'flag'; name: string }

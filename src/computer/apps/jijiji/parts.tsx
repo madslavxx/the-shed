@@ -21,4 +21,8 @@ export const Picture = ({ image, icon, title }: { image: string | null; icon?: s
   <div class="pic">{image ? <img src={image} alt={title} draggable={false} /> : <span>{icon ?? 'No photo'}</span>}</div>
 )
 
+/** Under a conversation that has ended. */
+export const Over = ({ ctx, go, id, children }: Pick<PageProps, 'ctx' | 'go'> & { id: string; children: ComponentChildren }) => (
+  <div class="replies"><p class="tip">{children}</p><button onClick={() => { if (ctx.game.dispatch({ type: 'clearChats', id }).ok) go('messages') }}>Clear this conversation</button></div>
+)
 export const Problem = ({ children }: { children: ComponentChildren }) => <p class="problem" role="alert">{children}</p>

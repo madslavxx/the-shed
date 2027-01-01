@@ -5,10 +5,10 @@ import { clockOf, whenLabel } from '../../../rules/clock'
 import { parsePrice } from '../../../rules/listings'
 import { money } from '../../../rules/money'
 import type { Purchase } from '../../../rules/types'
-import { type PageProps, Picture, Problem } from './parts'
+import { Over, type PageProps, Picture, Problem } from './parts'
 
 /** Haggling the other way round: you are the stranger. */
-export function SellerChat({ ctx, deps, p }: Pick<PageProps, 'ctx' | 'deps'> & { p: Purchase }) {
+export function SellerChat({ ctx, deps, go, p }: PageProps & { p: Purchase }) {
   const [price, setPrice] = useState('')
   const [problem, setProblem] = useState('')
   const root = useRef<HTMLDivElement>(null)
@@ -37,8 +37,8 @@ export function SellerChat({ ctx, deps, p }: Pick<PageProps, 'ctx' | 'deps'> & {
           <button type="button" onClick={() => send('drop')}>Never mind</button>
         </form>}
         {p.state === 'agreed' && <p class="tip">The {nameOf(p.typeId)} is in {drivewayName(p.driveway)} as you walk to town. Bring {money(p.offer)}, before {whenLabel(now, p.until ?? now)}.</p>}
-        {p.state === 'collected' && <p class="tip">You bought it. No refunds. There is no one to ask.</p>}
-        {(p.state === 'dead' || p.state === 'walked') && <p class="tip">This conversation is over.</p>}
+        {p.state === 'collected' && <Over ctx={ctx} go={go} id={p.id}>You bought it. No refunds. There is no one to ask.</Over>}
+        {(p.state === 'dead' || p.state === 'walked') && <Over ctx={ctx} go={go} id={p.id}>This conversation is over.</Over>}
       </footer>
     </div>
   )

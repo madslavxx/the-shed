@@ -7,6 +7,7 @@ import { parkBike, returnBike, strap, unstrap } from './bike'
 import { answerSeller, askSeller, buyingMinute, collect, readSeller, walkAway } from './buying'
 import { ship, shippingMinute } from './shipping'
 import { chooseSlot, readThread, reply, threadsMinute } from './haggle'
+import { clearChats } from './inbox'
 import { firstCurb, pickUp, putDown, refreshCurb } from './items'
 import { listingsMinute, postListing, removeListing } from './listings'
 import { answer, isExpectingSomeone, isTalking, meetupsMinute, sendText, talk } from './meetups'
@@ -80,6 +81,7 @@ export class Game {
       case 'reply': return reply(this.ctx, a)
       case 'chooseSlot': return chooseSlot(this.ctx, a)
       case 'read': return readThread(this.ctx, a)
+      case 'clearChats': return clearChats(this.ctx, a)
       case 'flag': {
         const { s } = this.ctx
         const note = dueNote(s)

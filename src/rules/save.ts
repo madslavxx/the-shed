@@ -48,7 +48,7 @@ const state = shape({
     price: count, postedAt: count, status: oneOf('live', 'agreed', 'sold', 'removed'), ships: flag, again: flag, got: maybe(whole), cost: maybe(count),
   })),
   threads: list(shape({
-    id: text, listingId: text, offer: count, agreed: orNull(count), slots: list(count), unread: flag,
+    id: text, listingId: text, offer: count, agreed: orNull(count), slots: list(count), unread: flag, cleared: maybe(flag),
     state: oneOf('open', 'scheduling', 'booked', 'dead'), pending: orNull(shape({ at: count, ask: count })), messages,
     buyer: shape({
       id: text, name: text, kind: oneOf('ordinary', 'lowballer', 'noShow', 'trader', 'oversharer'), max: count, patience: whole, look: count,
@@ -72,7 +72,7 @@ const state = shape({
   purchases: list(shape({
     id: text, adKey: text, typeId, claims: condition, condition, title: text, seller: text, asking: count, lowest: count, offer: count,
     patience: whole, messages, driveway: below(DRIVEWAYS.length), until: orNull(count), pending: orNull(shape({ at: count, offer: count })),
-    unread: flag, state: oneOf('open', 'agreed', 'collected', 'walked', 'dead'),
+    unread: flag, cleared: maybe(flag), state: oneOf('open', 'agreed', 'collected', 'walked', 'dead'),
   })),
   orders: list(shape({
     id: text, listingId: text, itemId: text, typeId, buyer: text, price: count, postage: count, lie: count, shipBy: count,

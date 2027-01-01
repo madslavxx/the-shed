@@ -3,15 +3,16 @@ import { itemType, nameOf } from '../../../content/itemTypes'
 import { PLACES } from '../../../content/places'
 import { clockOf, whenLabel } from '../../../rules/clock'
 import { placeFor } from '../../../rules/haggle'
+import { finished, inInbox } from '../../../rules/inbox'
 import { parsePrice } from '../../../rules/listings'
 import { money } from '../../../rules/money'
 import type { GameState, Thread } from '../../../rules/types'
-import { type PageProps, Picture, Problem } from './parts'
+import { Over, type PageProps, Picture, Problem } from './parts'
 import { SellerChat } from './SellerChat'
 
 const listingOf = (s: Readonly<GameState>, t: Thread) => s.listings.find(l => l.id === t.listingId)
 
-function Chat({ ctx, deps, t }: Pick<PageProps, 'ctx' | 'deps'> & { t: Thread }) {
+function Chat({ ctx, deps, go, t }: PageProps & { t: Thread }) {
   const [countering, setCountering] = useState(false)
   const [price, setPrice] = useState('')
   const [problem, setProblem] = useState('')
@@ -66,7 +67,7 @@ function Chat({ ctx, deps, t }: Pick<PageProps, 'ctx' | 'deps'> & { t: Thread })
         {t.state === 'booked' && booked && <p class="tip">{booked.state === 'booked'
           ? `${booked.place === 'gas' ? `Meet ${t.buyer.name} at the gas station` : `${t.buyer.name} is coming to the shed`} ${whenLabel(state.now, booked.at)}. They will have ${t.trade ? `a ${nameOf(t.trade.typeId)}` : money(booked.price)} for the ${item ? nameOf(item.typeId) : 'thing'}.`
           : booked.place === 'gas' ? `${t.buyer.name} is waiting at ${PLACES.gas.name}. Go!` : `${t.buyer.name} is outside the shed. Go!`}</p>}
-        {t.state === 'dead' && <p class="tip">This conversation is over.</p>}
+        {t.state === 'dead' && <Over ctx={ctx} go={go} id={t.id}>This conversation is over.</Over>}
       </footer>
     </div>
   )
@@ -75,22 +76,25 @@ function Chat({ ctx, deps, t }: Pick<PageProps, 'ctx' | 'deps'> & { t: Thread })
 export function Messages({ ctx, deps, go, id }: PageProps & { id: string | undefined }) {
   const { state } = ctx.game
   const threads = [
-    ...state.threads.map(t => ({ id: t.id, name: t.buyer.name, unread: t.unread, dead: t.state === 'dead', last: t.messages.at(-1)! })),
-    ...state.purchases.map(p => ({ id: p.id, name: `${p.seller}, selling`, unread: p.unread, dead: p.state !== 'open' && p.state !== 'agreed', last: p.messages.at(-1)! })),
+    ...state.threads.filter(inInbox).map(t => ({ id: t.id, name: t.buyer.name, unread: t.unread, dead: finished(t), last: t.messages.at(-1)! })),
+    ...state.purchases.filter(inInbox).map(p => ({ id: p.id, name: `${p.seller}, selling`, unread: p.unread, dead: finished(p), last: p.messages.at(-1)! })),
   ].sort((a, b) => b.last.at - a.last.at)
   const open = state.threads.find(t => t.id === id)
   const buying = state.purchases.find(p => p.id === id)
-  if (!threads.length) return <p class="empty">No messages. Post an ad and strangers will come.</p>
+  const old = threads.filter(t => t.dead)
+  const clear = () => { if (ctx.game.dispatch({ type: 'clearChats' }).ok && old.some(t => t.id === id)) go('messages') }
+  if (!threads.length) return <p class="empty">{state.threads.length + state.purchases.length ? 'Your inbox is empty. Enjoy it. They know where you are.' : 'No messages. Post an ad and strangers will come.'}</p>
   return (
     <div class="messages">
       <nav aria-label="Conversations">
+        {old.length > 0 && <div class="clear"><button onClick={clear}>Clear {old.length} finished</button></div>}
         {threads.map(t => (
           <button key={t.id} class={`${t.id === id ? 'on' : ''}${t.unread ? ' unread' : ''}${t.dead ? ' dead' : ''}`} onClick={() => go('messages', t.id)}>
             <b>{t.name}</b> <small>{clockOf(t.last.at).label}</small><span>{t.last.text}</span>
           </button>
         ))}
       </nav>
-      {open ? <Chat key={open.id} ctx={ctx} deps={deps} t={open} /> : buying ? <SellerChat key={buying.id} ctx={ctx} deps={deps} p={buying} /> : <p class="empty">Pick someone to disappoint.</p>}
+      {open ? <Chat key={open.id} ctx={ctx} deps={deps} go={go} t={open} /> : buying ? <SellerChat key={buying.id} ctx={ctx} deps={deps} go={go} p={buying} /> : <p class="empty">Pick someone to disappoint.</p>}
     </div>
   )
 }
